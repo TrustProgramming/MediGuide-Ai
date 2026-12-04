@@ -11,6 +11,8 @@ services:
         value: 3.12.8
       - key: DATABASE_URL
         value: sqlite+pysqlite:////tmp/mediguide-render.db
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: python_backend/.playwright-browsers
       - key: MEDIGUIDE_SECRET
         generateValue: true
       - key: OLADOC_SUBMIT_MODE
