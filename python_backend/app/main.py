@@ -235,6 +235,11 @@ def _create_checklist(user_id: str, appointment: Dict[str, Any]) -> Dict[str, An
 
 
 @app.get("/")
+def home() -> RedirectResponse:
+    return RedirectResponse(url="/ui", status_code=307)
+
+
+@app.get("/health")
 def healthcheck() -> Dict[str, Any]:
     """Liveness plus a real database round trip."""
     database = db.health()

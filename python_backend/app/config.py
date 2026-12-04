@@ -13,7 +13,11 @@ PORT = int(os.getenv("PORT", "8011"))
 CAL_API_KEY = os.getenv("CAL_API_KEY", "").strip()
 CAL_API_URL = os.getenv("CAL_API_URL", "https://api.cal.com/v2").rstrip("/")
 CAL_EVENT_TYPE_ID = os.getenv("CAL_EVENT_TYPE_ID", "").strip()
-APP_BASE_URL = os.getenv("APP_BASE_URL", f"http://127.0.0.1:{PORT}").rstrip("/")
+APP_BASE_URL = (
+    os.getenv("APP_BASE_URL")
+    or os.getenv("RENDER_EXTERNAL_URL")
+    or f"http://127.0.0.1:{PORT}"
+).rstrip("/")
 
 # ChromaDB vector store configuration.
 CHROMA_HOST = os.getenv("CHROMA_HOST", "").strip()

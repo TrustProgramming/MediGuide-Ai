@@ -164,7 +164,7 @@ If the provider confirms, MediGuide saves the appointment and emails the patient
 | Time-picker focus effect | **Working** | Verified on the live page; screenshot reviewed |
 | Live schedule | **Working** | Verified reading real published slots from a doctor's Oladoc page |
 | Database + migrations | **Working** | SQLite verified; PostgreSQL supported but untested here |
-| Deployment / Docker / CI | **Does not exist** | Not configured in this repository |
+| Deployment / Docker / CI | **Render configured** | `render.yaml` deploys a demo using temporary SQLite; durable database storage is not configured |
 
 ---
 
@@ -2548,8 +2548,11 @@ database is unreachable rather than reporting a false "ok".
 
 **There is no build step.** Python runs the source directly.
 
-**Deployment configuration is not currently defined in the repository.** There is
-no deployment script, no platform configuration and no production server setup.
+**Render deployment is configured in `render.yaml`.** The free demo service uses
+a new SQLite database under `/tmp`, never the repository's local database. Render's
+free filesystem is temporary, so account and appointment records may be lost when
+the instance restarts or is redeployed. Use a managed persistent database before
+handling real patient data.
 
 **Docker is not used in this repository.** There is no `Dockerfile` and no
 `docker-compose.yml`.
@@ -2557,10 +2560,12 @@ no deployment script, no platform configuration and no production server setup.
 **CI/CD is not configured.** There is no `.github/workflows` directory or
 equivalent.
 
-If you deploy this, you would at minimum need to: set `MEDIGUIDE_SECRET`, point
-`DATABASE_URL` at a real database, run `alembic upgrade head`, serve behind HTTPS
-(so the `secure` cookie flag and HSTS activate), set `ALLOWED_ORIGIN` to your
-domain instead of `*`, and decide deliberately about `OLADOC_SUBMIT_MODE`.
+For a durable deployment, set `MEDIGUIDE_SECRET`, point `DATABASE_URL` at a
+persistent database, serve behind HTTPS (so the `secure` cookie flag and HSTS
+activate), set `ALLOWED_ORIGIN` to your domain instead of `*`, and decide
+deliberately about `OLADOC_SUBMIT_MODE`. The Render blueprint generates
+`MEDIGUIDE_SECRET`, uses Render's external URL for return links, and keeps live
+booking submission disabled.
 
 ---
 

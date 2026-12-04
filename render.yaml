@@ -9,9 +9,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
+      - key: DATABASE_URL
+        value: sqlite+pysqlite:////tmp/mediguide-render.db
       - key: MEDIGUIDE_SECRET
         generateValue: true
-      - key: APP_BASE_URL
-        value: https://mediguide-ai.onrender.com
       - key: OLADOC_SUBMIT_MODE
         value: disabled
