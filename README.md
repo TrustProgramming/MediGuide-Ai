@@ -2552,7 +2552,9 @@ database is unreachable rather than reporting a false "ok".
 a new SQLite database under `/tmp`, never the repository's local database. Render's
 free filesystem is temporary, so account and appointment records may be lost when
 the instance restarts or is redeployed. Use a managed persistent database before
-handling real patient data.
+handling real patient data. The build installs Playwright's Chromium browser and
+Linux dependencies; the Oladoc directory loads one specialty at a time to fit the
+free instance's memory limit.
 
 **Docker is not used in this repository.** There is no `Dockerfile` and no
 `docker-compose.yml`.

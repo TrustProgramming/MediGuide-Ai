@@ -465,16 +465,13 @@ def directory_doctors(
 
     Oladoc is the only source: there is no local doctor list to fall back to,
     because a doctor MediGuide cannot open on Oladoc cannot be booked there
-    either. Specialties are fetched in parallel since each is an independent
-    page load, and the result is cached - a directory that takes ten seconds to
-    rebuild on every visit is not usable.
+    either. Specialties are fetched one at a time to keep Chromium within the
+    memory limits of the free Render instance, and the result is cached.
 
     A specialty that fails is skipped rather than failing the whole page. If
     every one fails, ProviderError is raised so the caller can say so plainly
     instead of showing an empty directory that looks like "no doctors exist".
     """
-    import concurrent.futures as futures
-
     cache_key = f"directory:{city_slug(city)}:{per_specialty}"
     if use_cache:
         with _DIRECTORY_CACHE_LOCK:
@@ -491,11 +488,11 @@ def directory_doctors(
 
     doctors: List[Dict[str, Any]] = []
     failures = 0
-    with futures.ThreadPoolExecutor(max_workers=len(DIRECTORY_SLUGS)) as pool:
-        for slug, found in zip(DIRECTORY_SLUGS, pool.map(fetch, DIRECTORY_SLUGS)):
-            if not found:
-                failures += 1
-            doctors.extend(found)
+    for slug in DIRECTORY_SLUGS:
+        found = fetch(slug)
+        if not found:
+            failures += 1
+        doctors.extend(found)
 
     if failures == len(DIRECTORY_SLUGS):
         raise ProviderError("Oladoc could not be reached, so no doctors can be listed.")

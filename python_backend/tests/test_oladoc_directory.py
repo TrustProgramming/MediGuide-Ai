@@ -7,6 +7,9 @@ rules that guarantee it, without touching the network.
 
 from __future__ import annotations
 
+import threading
+import time
+
 import pytest
 
 from app import doctor_identity as identity
@@ -115,6 +118,26 @@ def test_directory_keeps_going_when_one_specialty_fails(monkeypatch):
     doctors = op.directory_doctors(use_cache=False)
     assert len(doctors) == len(op.DIRECTORY_SLUGS) - 1
     assert all("cardiologist" not in d["provider_doctor_id"] for d in doctors)
+
+
+def test_directory_fetches_specialties_one_at_a_time(monkeypatch):
+    active = 0
+    maximum_active = 0
+    lock = threading.Lock()
+
+    def track_fetch(slug, city="Lahore", use_cache=True):
+        nonlocal active, maximum_active
+        with lock:
+            active += 1
+            maximum_active = max(maximum_active, active)
+        time.sleep(0.01)
+        with lock:
+            active -= 1
+        return [{"provider_doctor_id": f"id-{slug}", "doctor_name": f"Dr. {slug}"}]
+
+    monkeypatch.setattr(op, "search_doctors", track_fetch)
+    op.directory_doctors(use_cache=False)
+    assert maximum_active == 1
 
 
 def test_the_same_doctor_is_not_listed_twice(monkeypatch):

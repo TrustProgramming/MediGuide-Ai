@@ -3,7 +3,7 @@ services:
     name: mediguide-ai-final
     runtime: python
     plan: free
-    buildCommand: pip install -r python_backend/requirements.txt
+    buildCommand: pip install -r python_backend/requirements.txt && python -m playwright install --with-deps chromium
     startCommand: python -c "from alembic.config import Config; from alembic import command; config = Config(); config.set_main_option('script_location', 'python_backend/migrations'); command.upgrade(config, 'head')" && uvicorn python_backend.app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
