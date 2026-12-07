@@ -1287,6 +1287,7 @@ html[data-theme='dark'] .review-panel h2 { color: #f0c978; }
 .nav-menu-toggle{flex:0 0 auto;white-space:nowrap}
 .theme-toggle{position:static!important;inset:auto!important;flex:0 0 auto;white-space:nowrap}
 .nav-actions .navlinks{min-width:0}
+html.nav-open,html.nav-open body{overflow:hidden}
 @media(max-width:1050px){
   /* backdrop-filter creates a containing block for fixed descendants in some
      browsers; remove it so the drawer is anchored to the viewport. */
@@ -1349,6 +1350,32 @@ html[data-theme='dark'] .review-panel h2 { color: #f0c978; }
   .hero{padding:18px 13px}
 }
 @media(prefers-reduced-motion:reduce){.nav-actions .navlinks{transition:none}}
+/* Content-level safeguards shared by every page and every component type. */
+.shell,.shell main,.shell section,.shell article,.shell aside,.shell header,.shell footer,
+.shell form,.shell fieldset,.shell figure,.shell nav,.shell .grid,.shell [class*="grid"],
+.shell [class*="row"],.shell [class*="actions"],.shell [class*="toolbar"]{min-width:0;max-width:100%}
+.shell img,.shell video,.shell iframe,.shell canvas{height:auto}
+.shell h1,.shell h2,.shell h3,.shell p,.shell a,.shell button,.shell label,.shell dt,.shell dd,
+.shell li,.shell span{overflow-wrap:anywhere}
+.shell input,.shell select,.shell textarea{width:100%;max-width:100%;min-width:0}
+.shell button,.shell .button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.shell .actions,.shell .inline-form,.shell .directory-search,.shell .formgrid,
+.shell .summary-list,.shell .autofill,.shell .chip-row,.shell .slot-list{min-width:0}
+.shell .chip-row,.shell .slot-list{display:flex;flex-wrap:wrap;gap:8px}
+.shell .doctor-card,.shell .doctor-result,.shell .feature-card,.shell .stat,
+.shell .panel,.shell .card{min-width:0;max-width:100%}
+@media(max-width:680px){
+  .shell .formgrid{grid-template-columns:minmax(0,1fr)}
+  .shell .field.full{grid-column:auto}
+  .shell .actions{display:flex;flex-wrap:wrap}
+  .shell .actions>*{min-width:0;flex:1 1 100%}
+  .shell .chip-row>*{max-width:100%}
+  .shell .summary-row{display:flex;flex-direction:column;gap:3px}
+  .shell .summary-row dd{text-align:left}
+  .shell .slot-form{min-width:0}
+  .shell .slot-chip{width:100%;min-width:0}
+  .shell .landing-hero,.shell .trust-band,.shell .cta-band{grid-template-columns:minmax(0,1fr)}
+}
 </style>"""
     theme_script = """<script>
 const themeToggle = document.querySelector('[data-theme-toggle]');
@@ -1371,6 +1398,7 @@ const navMenuLabel = navMenuToggle?.querySelector('[data-nav-label]');
 function setNavMenuOpen(open) {
     if (!nav || !navMenuToggle) return;
     nav.classList.toggle('is-open', open);
+    document.documentElement.classList.toggle('nav-open', open);
     navMenuToggle.setAttribute('aria-expanded', String(open));
     if (navMenuLabel) navMenuLabel.textContent = open ? 'Close' : 'Menu';
 }
@@ -1379,6 +1407,9 @@ navMenuToggle?.addEventListener('click', () => {
 });
 nav?.querySelectorAll('.navlinks a').forEach(link => {
     link.addEventListener('click', () => setNavMenuOpen(false));
+});
+nav?.addEventListener('click', event => {
+    if (event.target === nav && nav.classList.contains('is-open')) setNavMenuOpen(false);
 });
 document.addEventListener('click', event => {
     if (nav?.classList.contains('is-open') && !nav.contains(event.target)) setNavMenuOpen(false);
@@ -1952,7 +1983,7 @@ if (location.search && document.querySelector('.directory-results')) {
         user = _user(request)
         if not user:
             return RedirectResponse("/ui/login", status_code=303)
-        content = f"<section class='panel'><div class='eyebrow'>Patient profile</div><h1>Your information</h1><p class='muted'>This information is saved locally and used to prefill supported booking steps. CAPTCHA and OTP are always completed by you.</p><form method='post' action='/ui/profile'><div class='formgrid'><div class='field'><label>Full name</label><input name='fullName' value='{escape(user.get('fullName',''))}' required></div><div class='field'><label>Phone</label><input name='phone' value='{escape(user.get('phone',''))}'></div><div class='field'><label>City</label><input name='city' value='{escape(user.get('city','Lahore'))}'></div><div class='field'><label>Preferred contact</label><select name='preferredContact'><option value='both'>Email and phone</option><option value='email'>Email</option><option value='phone'>Phone</option></select></div><div class='field full'><label>Profile picture URL</label><input name='profilePicture' type='url' value='{escape(user.get('profilePicture',''))}' placeholder='https://...'></div></div><button type='submit'>Save profile</button></form><p class='muted'>Email: {escape(user.get('email',''))}</p></section><section class='section'><div class='grid'><a class='card' href='/ui/medical-information'><h3>Medical information</h3><p class='muted'>Keep important health details together.</p></a><a class='card' href='/ui/complaints'><h3>Complaints and feedback</h3><p class='muted'>Report an issue with a visit or service.</p></a><a class='card' href='/ui/history'><h3>Conversation history</h3><p class='muted'>Review saved care context.</p></a><a class='card' href='/ui/payments'><h3>Payment history</h3><p class='muted'>Review payment records.</p></a></div></section>"
+        content = f"<section class='panel'><div class='eyebrow'>Patient profile</div><h1>Your information</h1><p class='muted'>Your saved name, phone, and email are used to fill supported booking forms automatically. CAPTCHA and OTP are always completed by you.</p><form method='post' action='/ui/profile'><div class='formgrid'><div class='field'><label for='profile-name'>Full name</label><input id='profile-name' name='fullName' autocomplete='name' value='{escape(user.get('fullName',''))}' required></div><div class='field'><label for='profile-phone'>Phone for booking and verification</label><input id='profile-phone' name='phone' type='tel' autocomplete='tel' value='{escape(user.get('phone',''))}' required></div><div class='field'><label for='profile-city'>City</label><input id='profile-city' name='city' autocomplete='address-level2' value='{escape(user.get('city','Lahore'))}'></div><div class='field'><label for='profile-contact'>Preferred contact</label><select id='profile-contact' name='preferredContact'><option value='both'>Email and phone</option><option value='email'>Email</option><option value='phone'>Phone</option></select></div><div class='field full'><label for='profile-picture'>Profile picture URL</label><input id='profile-picture' name='profilePicture' type='url' value='{escape(user.get('profilePicture',''))}' placeholder='https://...'></div></div><button type='submit'>Save profile</button></form><p class='muted'>Email: {escape(user.get('email',''))}</p></section><section class='section'><div class='grid'><a class='card' href='/ui/medical-information'><h3>Medical information</h3><p class='muted'>Keep important health details together.</p></a><a class='card' href='/ui/complaints'><h3>Complaints and feedback</h3><p class='muted'>Report an issue with a visit or service.</p></a><a class='card' href='/ui/history'><h3>Conversation history</h3><p class='muted'>Review saved care context.</p></a><a class='card' href='/ui/payments'><h3>Payment history</h3><p class='muted'>Review payment records.</p></a></div></section>"
         return _page(content, user, "Profile | MediGuide")
 
     @app.post("/ui/profile")
@@ -2435,6 +2466,13 @@ if (location.search && document.querySelector('.directory-results')) {
         user = _user(request)
         if not user:
             return RedirectResponse("/ui/login", status_code=303)
+        if not str(user.get("phone", "")).strip():
+            return _page(
+                "<section class='panel'><div class='eyebrow'>One-time setup</div>"
+                "<h1>Add your phone number</h1><p class='muted'>MediGuide needs your saved phone number to fill the provider form and route its verification code. Save it once in your profile, then bookings can use it automatically.</p>"
+                "<a class='button primary' href='/ui/profile'>Update profile</a></section>",
+                user, "Complete your profile | MediGuide",
+            )
         form = await _form_data(request)
 
         doctor = _lookup_doctor(str(form.get("doctorId", "")).strip())

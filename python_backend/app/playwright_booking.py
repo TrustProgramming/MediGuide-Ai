@@ -275,9 +275,9 @@ def _best_effort_fill_patient(page, patient: Dict[str, Any]) -> None:
         "preferredContact": str(patient.get("preferredContact") or "").strip(),
     }
     selectors = {
-        "name": [os.getenv("CLINIC_NAME_SELECTOR", ""), "input[name*='name' i]", "input[id*='name' i]", "#patient_name", "#log-yourname"],
-        "email": [os.getenv("CLINIC_EMAIL_SELECTOR", ""), "input[type='email']", "input[name*='email' i]", "input[id*='email' i]"],
-        "phone": [os.getenv("CLINIC_PHONE_SELECTOR", ""), "input[type='tel']", "input[name*='phone' i]", "input[name*='mobile' i]", "input[id*='phone' i]"],
+        "name": [os.getenv("CLINIC_NAME_SELECTOR", ""), "input[autocomplete='name']", "input[name*='name' i]", "input[id*='name' i]", "input[placeholder*='full name' i]", "#patient_name", "#log-yourname"],
+        "email": [os.getenv("CLINIC_EMAIL_SELECTOR", ""), "input[autocomplete='email']", "input[type='email']", "input[name*='email' i]", "input[id*='email' i]"],
+        "phone": [os.getenv("CLINIC_PHONE_SELECTOR", ""), "input[autocomplete='tel']", "input[type='tel']", "input[name*='phone' i]", "input[name*='mobile' i]", "input[id*='phone' i]"],
         "city": [os.getenv("CLINIC_CITY_SELECTOR", ""), "input[name*='city' i]", "input[id*='city' i]", "input[name*='location' i]"],
         "preferredContact": [os.getenv("CLINIC_CONTACT_SELECTOR", ""), "select[name*='contact' i]", "select[id*='contact' i]"],
     }

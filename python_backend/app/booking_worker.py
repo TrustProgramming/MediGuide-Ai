@@ -254,9 +254,9 @@ class OladocDriver:
     # provider page carries many hidden inputs that match these names; waiting
     # the default timeout on each one would stall the whole booking.
     PATIENT_FIELDS = {
-        "name": ["input[name*='name' i]:visible", "input[id*='name' i]:visible", "#patient_name:visible"],
-        "email": ["input[type='email']:visible", "input[name*='email' i]:visible"],
-        "phone": ["input[type='tel']:visible", "input[name*='phone' i]:visible",
+        "name": ["input[autocomplete='name']:visible", "input[name*='name' i]:visible", "input[id*='name' i]:visible", "input[placeholder*='full name' i]:visible", "#patient_name:visible"],
+        "email": ["input[autocomplete='email']:visible", "input[type='email']:visible", "input[name*='email' i]:visible"],
+        "phone": ["input[autocomplete='tel']:visible", "input[type='tel']:visible", "input[name*='phone' i]:visible",
                   "input[name*='mobile' i]:visible", "input[inputmode='tel']:visible"],
     }
     FILL_TIMEOUT_MS = 4000

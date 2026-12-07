@@ -16,4 +16,4 @@ services:
       - key: MEDIGUIDE_SECRET
         generateValue: true
       - key: OLADOC_SUBMIT_MODE
-        value: disabled
+        value: live
