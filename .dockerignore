@@ -1,0 +1,10 @@
+.git
+.venv
+venv
+**/__pycache__/
+**/*.py[cod]
+.env
+.env.*
+python_backend/data/.mediguide-secret
+python_backend/data/mediguide.db
+python_backend/data/chroma/

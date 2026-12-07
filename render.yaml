@@ -1,10 +1,10 @@
 services:
   - type: web
     name: mediguide-ai-final
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: pip install -r python_backend/requirements.txt && python -m playwright install chromium
-    startCommand: python -c "from alembic.config import Config; from alembic import command; config = Config(); config.set_main_option('script_location', 'python_backend/migrations'); command.upgrade(config, 'head')" && uvicorn python_backend.app.main:app --host 0.0.0.0 --port $PORT
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -12,7 +12,7 @@ services:
       - key: DATABASE_URL
         value: sqlite+pysqlite:////tmp/mediguide-render.db
       - key: PLAYWRIGHT_BROWSERS_PATH
-        value: python_backend/.playwright-browsers
+        value: /ms-playwright
       - key: OLADOC_BOOKING_HEADLESS
         value: "true"
       - key: MEDIGUIDE_SECRET
