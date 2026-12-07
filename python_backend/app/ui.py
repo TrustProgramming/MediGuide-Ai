@@ -582,7 +582,7 @@ h3{font-size:1.06rem}
   border:1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius:16px;box-shadow:var(--e2);
 }
-.logo__word{font:800 1.16rem/1 var(--font-display);letter-spacing:-.03em;color:var(--ink-900)}
+.logo__word{font:800 1.16rem/1 var(--font-display);letter-spacing:-.03em;color:var(--ink-900);white-space:nowrap;word-break:normal;overflow-wrap:normal}
 .logo__word-accent{color:var(--brand-600)}
 .brand-mark{filter:drop-shadow(0 4px 10px rgba(15,122,99,.32));transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 .logo:hover .brand-mark{transform:rotate(-8deg) scale(1.06)}
@@ -650,9 +650,10 @@ h3{font-size:1.06rem}
 .hero .button.secondary:hover,.panel--hero .button.secondary:hover{background:rgba(255,255,255,.24);color:#fff}
 
 /* --- doctor card: the centrepiece ---------------------------------------- */
-.doctor-grid{grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:18px}
+.doctor-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,322px),1fr));grid-auto-rows:1fr;align-items:stretch;gap:18px}
 .doctor-card{
   display:flex;flex-direction:column;gap:14px;padding:20px;position:relative;overflow:hidden;
+  height:100%;min-height:390px;
   transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 /* A brand rail that appears on hover: motion with a purpose, indicating focus. */
@@ -666,12 +667,12 @@ h3{font-size:1.06rem}
 .doctor-card__top{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:12px}
 .doctor-card__id{min-width:0}
 .doctor-card__name{
-  margin:0 0 2px;font-size:1.07rem;line-height:1.25;color:var(--ink-900);
-  overflow-wrap:anywhere;
+  margin:0 0 4px;font-size:1.07rem;line-height:1.25;color:var(--ink-900);
+  word-break:normal;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
-.doctor-card__specialty{margin:0;color:var(--brand-600);font-weight:650;font-size:.87rem}
-.doctor-card__meta{margin:0;color:var(--ink-500);font-size:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.doctor-card__body{display:flex;flex-direction:column;gap:10px}
+.doctor-card__specialty{margin:0;color:var(--brand-600);font-weight:650;font-size:.87rem;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.doctor-card__meta{margin:0;color:var(--ink-500);font-size:.85rem;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:normal;overflow-wrap:break-word}
+.doctor-card__body{display:flex;flex:1;flex-direction:column;gap:10px}
 .doctor-card__tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .doctor-card__warn{
   margin:0;display:flex;gap:7px;align-items:flex-start;
@@ -844,11 +845,12 @@ html[data-theme='dark'] .alert--error,html[data-theme='dark'] .notice.danger{bac
 
 /* --- responsive ---------------------------------------------------------- */
 @media (max-width:900px){
-  .doctor-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .doctor-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 }
 @media (max-width:640px){
   .shell{padding-left:14px;padding-right:14px}
-  .doctor-grid{grid-template-columns:1fr}
+  .doctor-grid{grid-template-columns:minmax(0,1fr)}
+  .doctor-card{min-height:360px}
   .doctor-actions{grid-template-columns:1fr 1fr}
   .act{min-height:44px;font-size:.82rem}
   .doctor-card__top{grid-template-columns:auto 1fr;row-gap:8px}
@@ -1078,7 +1080,7 @@ html[data-theme='dark'] .section .notice.notice--ok strong{color:#b6f0d6}
    in several layers above the server-rendered screens.
    ------------------------------------------------------------------------ */
 html,body{width:100%;min-width:0;overflow-x:hidden}
-body{overflow-wrap:anywhere}
+body{overflow-wrap:normal;word-break:normal}
 img,svg,video,canvas,iframe{max-width:100%}
 .shell{width:min(100%,1140px);min-width:0}
 .shell *{min-width:0}
@@ -1328,7 +1330,8 @@ html.nav-open,html.nav-open body{overflow:hidden}
 }
 @media(max-width:380px){
   .nav{padding:9px}
-  .logo{font-size:.94rem;gap:6px}
+  .logo{font-size:.84rem;gap:5px}
+  .logo svg{width:28px;height:28px;flex:0 0 28px}
   .nav-actions{gap:4px}
   .nav-menu-toggle,.theme-toggle{min-height:38px;padding:6px 7px;font-size:.7rem}
   .nav-menu-toggle{gap:6px}
@@ -1355,10 +1358,23 @@ html.nav-open,html.nav-open body{overflow:hidden}
 .shell form,.shell fieldset,.shell figure,.shell nav,.shell .grid,.shell [class*="grid"],
 .shell [class*="row"],.shell [class*="actions"],.shell [class*="toolbar"]{min-width:0;max-width:100%}
 .shell img,.shell video,.shell iframe,.shell canvas{height:auto}
-.shell h1,.shell h2,.shell h3,.shell p,.shell a,.shell button,.shell label,.shell dt,.shell dd,
-.shell li,.shell span{overflow-wrap:anywhere}
+.shell h1,.shell h2,.shell h3,.shell p,.shell dt,.shell dd,.shell li{min-width:0;word-break:normal;overflow-wrap:break-word}
+.shell a,.shell button,.shell label,.shell span{word-break:normal;overflow-wrap:normal}
+.shell .logo{flex:0 0 auto;min-width:max-content;white-space:nowrap}
+.shell .logo__word,.shell .logo__word-accent{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+.shell input[type="checkbox"],.shell input[type="radio"]{width:1.1rem;height:1.1rem;min-width:1.1rem;max-width:1.1rem;flex:0 0 1.1rem;padding:0;margin:0;accent-color:var(--brand-600);box-shadow:none}
+.shell .check-label,.shell .auth-options{min-width:0}
+.shell .check-label{display:flex;flex-direction:row;align-items:center;gap:8px;white-space:normal;line-height:1.4}
+.shell .check-label>*{min-width:0}
+.shell .doctor-card{height:100%;min-height:390px}
+.shell .doctor-card__top{min-height:88px;grid-template-columns:48px minmax(0,1fr) auto;align-items:start}
+.shell .doctor-card__name,.shell .doctor-card__specialty,.shell .doctor-card__meta{word-break:normal;overflow-wrap:break-word}
+.shell .doctor-card__meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.shell .doctor-actions{margin-top:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+.shell .doctor-card .badge{max-width:100%;white-space:normal;line-height:1.25}
+.shell .button,.shell button{word-break:normal;overflow-wrap:break-word}
 .shell input,.shell select,.shell textarea{width:100%;max-width:100%;min-width:0}
-.shell button,.shell .button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.shell button,.shell .button{max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal}
 .shell .actions,.shell .inline-form,.shell .directory-search,.shell .formgrid,
 .shell .summary-list,.shell .autofill,.shell .chip-row,.shell .slot-list{min-width:0}
 .shell .chip-row,.shell .slot-list{display:flex;flex-wrap:wrap;gap:8px}
@@ -1374,6 +1390,10 @@ html.nav-open,html.nav-open body{overflow:hidden}
   .shell .summary-row dd{text-align:left}
   .shell .slot-form{min-width:0}
   .shell .slot-chip{width:100%;min-width:0}
+  .shell .doctor-card{min-height:360px}
+  .shell .doctor-card__top{grid-template-columns:46px minmax(0,1fr);min-height:0}
+  .shell .doctor-card .badge{grid-column:2;justify-self:start}
+  .shell .doctor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
   .shell .landing-hero,.shell .trust-band,.shell .cta-band{grid-template-columns:minmax(0,1fr)}
 }
 </style>"""
