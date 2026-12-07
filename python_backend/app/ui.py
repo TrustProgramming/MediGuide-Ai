@@ -1244,7 +1244,7 @@ def _page(content: str, user: Optional[Dict[str, Any]] = None, title: str = "Med
 .nav-actions .navlinks a { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 10px; border: 1px solid #d1e7dc; border-radius: 10px; background: rgba(255, 255, 255, .72); color: #123d39; font-size: .82rem; white-space: nowrap; box-shadow: 0 5px 12px rgba(18, 61, 57, .05); transition: background .18s ease, border-color .18s ease, transform .18s ease; }
 .nav-actions .navlinks a:hover { border-color: #7dc9a9; background: #ffffff; transform: translateY(-1px); }
 .nav-actions .navlinks a.button { border-color: #9bd8bd; background: #e9f9f1; }
-.page-tools { display: flex; justify-content: flex-start; margin: -12px 0 20px; }
+.page-tools { display: flex; justify-content: flex-start; margin: 10px 0 20px; }
 .back-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 9px 14px; border: 1px solid #b9dacc; border-radius: 10px; background: #ffffff; color: #123d39; font: 700 .86rem 'DM Sans', sans-serif; cursor: pointer; box-shadow: 0 6px 16px rgba(18, 61, 57, .07); }
 .back-button::before { content: "←"; font-size: 1.1rem; line-height: 1; }
 .back-button:hover { border-color: #1aa77c; color: #0e7f65; transform: translateX(-2px); }
@@ -1353,6 +1353,11 @@ html.nav-open,html.nav-open body{overflow:hidden}
   .panel,.card{padding:12px}
   .hero{padding:18px 13px}
 }
+@media(max-width:1050px){
+  .shell .nav-actions .navlinks{overflow-x:hidden;overflow-y:auto}
+  .shell .nav-actions .navlinks a{width:100%;flex:0 1 auto;justify-content:flex-start;line-height:1.35}
+  .shell .nav-actions .navlinks a.button{justify-content:center}
+}
 @media(prefers-reduced-motion:reduce){.nav-actions .navlinks{transition:none}}
 /* Content-level safeguards shared by every page and every component type. */
 .shell,.shell main,.shell section,.shell article,.shell aside,.shell header,.shell footer,
@@ -1381,6 +1386,9 @@ html.nav-open,html.nav-open body{overflow:hidden}
 .shell .chip-row,.shell .slot-list{display:flex;flex-wrap:wrap;gap:8px}
 .shell .doctor-card,.shell .doctor-result,.shell .feature-card,.shell .stat,
 .shell .panel,.shell .card{min-width:0;max-width:100%}
+.shell .nav,.shell .nav-actions,.shell .nav-actions .navlinks{box-sizing:border-box;min-width:0;max-width:100%}
+.shell .nav-actions .navlinks a{box-sizing:border-box;min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal}
+.shell .page-tools{margin:12px 0 22px}
 @media(max-width:680px){
   .shell .formgrid{grid-template-columns:minmax(0,1fr)}
   .shell .field.full{grid-column:auto}
@@ -2200,8 +2208,7 @@ if (location.search && document.querySelector('.directory-results')) {
             live_panel = f"<section class='panel'><h2>We could not read that live schedule</h2><p class='notice'>{escape(live_schedule_error)}</p><p class='muted'>This means the provider page did not respond, not that the doctor has no appointments. Try again later or open the doctor directly on Oladoc.</p><div class='actions'><a class='button secondary' href='{escape(back_url)}'>Back to search</a><a class='button secondary' href='/ui/doctors'>See other doctors</a></div></section>"
         elif live_specialist_id:
             live_panel = "<section class='panel live-schedule'><div class='eyebrow'>Live provider schedule</div><h2>Select a future date to check</h2><p class='muted'>Choose a future date on a specialist card. MediGuide will check only that real provider date and show the published times.</p></section>"
-        back_link = f"<p><a href='{escape(back_url)}'>← Back to search</a></p>"
-        content = back_link + live_panel + instructions + content
+        content = live_panel + instructions + content
         return _page(content, user, "Appointment booking | MediGuide")
 
     @app.post("/ui/appointments")
