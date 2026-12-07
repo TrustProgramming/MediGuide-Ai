@@ -8,8 +8,8 @@ and one slot.
 The doctor, date and slot are written once at creation and are never changed by
 a later call, so a session cannot drift onto a different doctor mid-flow.
 
-The OTP itself is never stored, never logged and never read by the application.
-It is typed by the patient into the provider's own page.
+The OTP itself is never stored or logged. The patient enters it in MediGuide,
+which hands it directly to the waiting provider worker for one-time use.
 """
 
 from __future__ import annotations
@@ -246,6 +246,17 @@ def needs_patient_outcome(session: Dict[str, Any]) -> bool:
     if session.get("state") == CONFIRMED:
         return False
     if session.get("patientOutcome"):
+        return False
+    # Before the provider's final submit action, we know no appointment could
+    # have been created. Avoid asking the patient whether it booked when the
+    # browser failed during startup, doctor verification, slot selection, or
+    # OTP entry.
+    submitted = any(
+        item.get("state") == BOOKING_SUBMITTED
+        for item in session.get("history", [])
+        if isinstance(item, dict)
+    )
+    if not submitted:
         return False
     return session.get("state") in TERMINAL_STATES
 

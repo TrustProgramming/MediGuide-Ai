@@ -1,8 +1,9 @@
 """Runs a booking across several requests, holding one browser per session.
 
 The provider flow cannot complete inside a single HTTP request: the patient has
-to read an OTP from their own phone and type it in. So the browser is owned by a
-worker thread that pauses at the OTP step and waits to be handed a code.
+to read an OTP from their own phone and type it into MediGuide. The browser is
+owned by a worker thread that pauses at the OTP step and receives the code in
+memory for one-time submission.
 
 The driver is injected, which keeps the state machine testable without
 contacting a provider.
@@ -92,6 +93,7 @@ class OladocDriver:
         self.needs_clinic = not booking_url
         self._stack = None
         self.page = None
+        self.headless = os.getenv("OLADOC_BOOKING_HEADLESS", "true").strip().lower() not in {"0", "false", "no", "off"}
 
     def _start(self):
         from contextlib import ExitStack
@@ -99,10 +101,11 @@ class OladocDriver:
         from .oladoc_provider import browser_page
 
         self._stack = ExitStack()
-        # Visible by default: the patient must be able to read and answer any
-        # challenge the provider shows. Headless is only for automated runs.
-        headless = os.getenv("OLADOC_BOOKING_HEADLESS", "false").strip().lower() in {"1", "true", "yes"}
-        self.page = self._stack.enter_context(browser_page(headless=headless))
+        # The browser runs on the server (including Render), not on the
+        # patient's device, so it must be headless. OTP is entered in MediGuide
+        # and handed to this worker; CAPTCHA or other provider challenges must
+        # remain a manual provider-side step.
+        self.page = self._stack.enter_context(browser_page(headless=self.headless))
 
     def open_and_verify(self, doctor: Dict[str, Any]) -> Dict[str, Any]:
         if self.page is None:
@@ -438,20 +441,20 @@ def _run(worker: _Worker, doctor: Dict[str, Any], date: str, time_label: str, pa
         bs.registry.fail(session_id, "SUBMIT_DISABLED")
     except Exception as exc:
         logger.warning("Booking session %s failed: %s", session_id, exc, exc_info=True)
-        bs.registry.fail(session_id, f"PROVIDER_ERROR:{type(exc).__name__}")
+        error_name = type(exc).__name__
+        error_code = "PROVIDER_BROWSER_CLOSED" if error_name == "TargetClosedError" else f"PROVIDER_ERROR:{error_name}"
+        bs.registry.fail(session_id, error_code)
     finally:
-        # The provider window is the patient's to finish in. Closing it the
-        # moment automation stops is what made the browser appear to flash open
-        # and vanish: the run usually ends before the booking does, because the
-        # patient still has to pick a time, answer a CAPTCHA or enter an OTP.
-        #
-        # So the window stays open on the doctor's own Oladoc page unless
-        # keeping it open would be wrong - a mismatched doctor, or a booking
-        # the provider already confirmed.
+        # Headless deployments hand OTP through MediGuide, so there is no
+        # provider window for the patient to finish in after the worker exits.
+        # Keep the old visible-browser handoff only for an explicitly headed
+        # local run.
         session_now = bs.registry.get(session_id) or {}
         state = session_now.get("state", "")
         error = str(session_now.get("error", ""))
         close_now = (
+            bool(getattr(worker.driver, "headless", False))
+            or
             state == bs.CONFIRMED
             or error == "DOCTOR_IDENTITY_MISMATCH"
             or error.startswith("PROVIDER_ERROR:")

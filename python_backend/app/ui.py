@@ -758,6 +758,7 @@ label{color:var(--ink-700);font-weight:650}
 .alert,.notice{border-radius:13px;border:1px solid var(--line);font-size:.9rem;line-height:1.55}
 .alert--error,.notice.danger{background:#fdeceb;border-color:#f3c9c5;color:#95241c}
 .alert--warn{background:var(--accent-50);border-color:#f0d3b0;color:var(--accent-600)}
+.alert--info{background:var(--brand-50);border-color:var(--brand-300);color:var(--brand-700)}
 .alert--ok{background:var(--brand-50);border-color:var(--brand-300);color:var(--brand-700)}
 html[data-theme='dark'] .alert--error,html[data-theme='dark'] .notice.danger{background:#3a1613;border-color:#6b2a23;color:#ffb4ac}
 
@@ -2656,12 +2657,16 @@ if (location.search && document.querySelector('.directory-results')) {
         than silently leaving the patient stuck.
         """
         if not summary.get("autofillAttempted"):
-            # The checklist immediately below already shows every one of these
-            # values, so repeating them here would only make the page longer.
+            if summary.get("state") != booking_session.FAILED:
+                return (
+                    "<div class='alert alert--info'><strong>Preparing your details.</strong> "
+                    "MediGuide is opening the provider form. Your saved name, email, and phone "
+                    "will be filled automatically when the form is ready.</div>"
+                )
             return (
-                "<div class='alert alert--warn'><strong>Nothing was filled in for you.</strong> "
-                "We could not reach the provider's booking form, so you will have entered your "
-                "details on Oladoc yourself. Check them against the list below.</div>"
+                "<div class='alert alert--warn'><strong>The provider form did not load, so autofill did not start.</strong> "
+                "No patient details were entered by Playwright. Review the status below and retry "
+                "from a fresh live slot or continue on Oladoc.</div>"
             )
         autofill = summary.get("autofill") or {}
         labels = {"name": "Patient name", "email": "Email", "phone": "Contact number",
@@ -2920,6 +2925,7 @@ if (location.search && document.querySelector('.directory-results')) {
                 "OTP_TIMEOUT": "The verification code was not entered in time.",
                 "OTP_REJECTED": "The provider did not accept that verification code.",
                 "PROVIDER_DID_NOT_CONFIRM": "The provider did not confirm the appointment, so it is not booked.",
+                "PROVIDER_BROWSER_CLOSED": "The provider browser closed before MediGuide could finish. No confirmation was received. Refresh the live slots and try again.",
                 "NO_CLINIC_PUBLISHED": "This doctor has no clinic taking online bookings right now, "
                                        "so we could not open a booking form for them.",
                 "SESSION_EXPIRED": "This booking page sat idle too long and timed out. Nothing was booked.",
@@ -2930,7 +2936,12 @@ if (location.search && document.querySelector('.directory-results')) {
                 "rel='noopener noreferrer'>Open Oladoc to finish manually</a>" if provider_url else ""
             )
             window_open = summary.get("providerWindowOpen")
-            if window_open:
+            if code == "PROVIDER_BROWSER_CLOSED":
+                next_step = (
+                    "This run stopped before the provider confirmed a booking. Refresh the live slots "
+                    "and try once more. If it keeps happening, use the Oladoc link to finish there."
+                )
+            elif window_open:
                 next_step = (
                     "A browser window is open on this doctor's own Oladoc page. Finish the "
                     "booking there - pick your time, and enter any code or CAPTCHA Oladoc "
