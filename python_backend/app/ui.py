@@ -1072,6 +1072,123 @@ html[data-theme='dark'] .section .notice.notice--ok strong{color:#b6f0d6}
   html:not([data-theme='light']) .section .notice.notice--ok{color:#8fe3bd}
   html:not([data-theme='light']) .section .notice.notice--ok strong{color:#b6f0d6}
 }
+
+/* --- final responsive pass -----------------------------------------------
+   Keep these shared layout rules last because older page styles are appended
+   in several layers above the server-rendered screens.
+   ------------------------------------------------------------------------ */
+html,body{width:100%;min-width:0;overflow-x:hidden}
+body{overflow-wrap:anywhere}
+img,svg,video,canvas,iframe{max-width:100%}
+.shell{width:min(100%,1140px);min-width:0}
+.shell *{min-width:0}
+.grid,.doctor-grid,.formgrid,.process-grid,.landing-footer,.trust-band,
+.landing-hero,.directory-search,.slot-grid{min-width:0}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.doctor-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.formgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.card,.panel,.doctor-card,.doctor-result,.stat{min-width:0;overflow-wrap:anywhere}
+input,select,textarea,button,.button{max-width:100%}
+input,select,textarea{min-width:0}
+iframe{display:block;width:100%}
+pre,code{white-space:pre-wrap;overflow-wrap:anywhere}
+table{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.summary-row{min-width:0}
+.summary-row dd{overflow-wrap:anywhere}
+.actions,.outcome__choices,.doctor-result .actions{min-width:0}
+.doctor-result .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nav{min-width:0}
+.nav-actions,.nav-actions .navlinks{min-width:0}
+.nav-menu-toggle{display:none;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink-800);font:700 .86rem var(--font-sans);box-shadow:var(--e1)}
+.nav-menu-icon{display:grid;gap:4px;width:17px}
+.nav-menu-icon span{display:block;height:2px;border-radius:2px;background:currentColor;transition:transform .18s ease,opacity .18s ease}
+.nav.is-open .nav-menu-icon span:first-child{transform:translateY(6px) rotate(45deg)}
+.nav.is-open .nav-menu-icon span:nth-child(2){opacity:0}
+.nav.is-open .nav-menu-icon span:last-child{transform:translateY(-6px) rotate(-45deg)}
+
+@media (max-width:900px){
+  .shell{padding-top:20px;padding-bottom:48px}
+  .landing-hero{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px}
+  .trust-band{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+  .landing-footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1050px){
+  .nav{position:relative;z-index:30;align-items:center;flex-wrap:nowrap;gap:12px;overflow:visible}
+  .nav-actions{position:static;width:auto;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+  .nav-menu-toggle{display:inline-flex;cursor:pointer}
+  .nav-actions .navlinks{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:40;
+    flex-direction:column;align-items:stretch;gap:5px;padding:10px;border:1px solid var(--line);
+    border-radius:14px;background:var(--surface);box-shadow:var(--e3)}
+  .nav.is-open .nav-actions .navlinks{display:flex}
+  .nav-actions .navlinks a{width:100%;min-height:42px;justify-content:flex-start;padding:10px 12px;
+    border:0;background:transparent;box-shadow:none;text-align:left;font-size:.9rem}
+  .nav-actions .navlinks a:hover{background:var(--brand-50)}
+  .nav-actions .navlinks a.button{background:var(--brand-50)}
+  .theme-toggle{min-height:42px}
+  html[data-theme='dark'] .nav-actions .navlinks{background:var(--surface);border-color:var(--line)}
+  html[data-theme='dark'] .nav-actions .navlinks a{background:transparent;color:var(--ink-800)}
+  html[data-theme='dark'] .nav-actions .navlinks a:hover,html[data-theme='dark'] .nav-actions .navlinks a.button{background:var(--brand-50)}
+}
+@media (max-width:680px){
+  .shell{padding:14px 12px 36px}
+  .nav{padding:10px;margin-bottom:18px;border-radius:14px}
+  .nav{gap:8px}
+  .nav-actions{gap:7px;align-items:center}
+  .nav-menu-toggle,.theme-toggle{min-height:40px;padding:7px 10px;font-size:.76rem}
+  .hero{padding:26px 20px;border-radius:18px}
+  .landing-hero{grid-template-columns:minmax(0,1fr);gap:18px}
+  .care-preview{transform:none!important}
+  .landing-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .landing-stats div{padding:14px 8px}
+  .landing-stats strong{font-size:1.55rem}
+  .section-intro{display:block}
+  .section-intro>p{max-width:none;margin-top:10px}
+  .process-section,.trust-band{padding:20px}
+  .process-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+  .process-step:not(:last-child):after{content:'↓';position:static;display:block;margin-top:6px}
+  .trust-band{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .cta-band{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:22px}
+  .cta-band .cta-button{width:100%;min-width:0}
+  .landing-footer{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .formgrid{grid-template-columns:minmax(0,1fr)}
+  .formgrid .full,.field.full{grid-column:auto}
+  .inline-form{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .inline-form .field{min-width:0}
+  .directory-search{grid-template-columns:minmax(0,1fr);padding:12px}
+  .directory-search button,.auth-submit{width:100%}
+  .directory-filters{padding:12px}
+  .doctor-grid,.grid{grid-template-columns:minmax(0,1fr)}
+  .doctor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .doctor-actions .button,.act{min-width:0;white-space:normal;text-align:center}
+  .doctor-result .actions{grid-template-columns:minmax(0,1fr)}
+  .slot-grid{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+  .auth{width:100%;margin:20px auto;padding:22px 16px}
+  .auth h1{font-size:clamp(2rem,10vw,2.7rem)}
+  .review-panel{padding:20px 18px}
+  .autofill__row{grid-template-columns:auto minmax(0,1fr)}
+  .footer{margin-top:26px}
+}
+@media (max-width:420px){
+  .shell{padding-left:10px;padding-right:10px}
+  .logo{font-size:1rem;gap:8px}
+  .logo-mark{width:36px;height:36px;flex-basis:36px}
+  .nav-menu-toggle,.theme-toggle{padding:7px 8px;font-size:.72rem}
+  .panel,.card{padding:14px}
+  .hero{padding:22px 16px}
+  .landing-stats{grid-template-columns:minmax(0,1fr)}
+  .landing-stats div{padding:12px}
+  .landing-footer{grid-template-columns:minmax(0,1fr)}
+  .doctor-actions{grid-template-columns:minmax(0,1fr)}
+  .outcome__choices{flex-direction:column}
+  .outcome__choices .button{width:100%}
+  .summary-row{flex-direction:column;gap:4px}
+  .summary-row dd{text-align:left}
+}
+@media (max-width:360px){
+  .nav-menu-toggle{width:40px;padding:7px;gap:0}
+  .nav-menu-toggle [data-nav-label]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+}
 </style>
 """
 
@@ -1162,6 +1279,77 @@ html[data-theme='dark'] .review-panel h2 { color: #f0c978; }
 @media (max-width: 1050px) { .nav { align-items: flex-start; gap: 12px; flex-wrap: wrap; } .nav-actions { width: 100%; justify-content: space-between; } .nav-actions .navlinks { justify-content: flex-start; flex-wrap: wrap; } }
 @media (max-width: 560px) { .theme-toggle { top: 14px; right: 14px; min-height: 36px; padding: 7px 10px; font-size: .76rem; } }
 </style>"""
+    responsive = """<style>
+/* Keep the header controls in one row and turn the mobile menu into a real drawer. */
+.nav{min-width:0;gap:12px}
+.nav>.logo{flex:0 1 auto;min-width:0}
+.nav-actions{flex:0 1 auto;width:auto;min-width:0;gap:8px}
+.nav-menu-toggle{flex:0 0 auto;white-space:nowrap}
+.theme-toggle{position:static!important;inset:auto!important;flex:0 0 auto;white-space:nowrap}
+.nav-actions .navlinks{min-width:0}
+@media(max-width:1050px){
+  /* backdrop-filter creates a containing block for fixed descendants in some
+     browsers; remove it so the drawer is anchored to the viewport. */
+  .nav{position:relative;z-index:1000;align-items:center;flex-wrap:nowrap;overflow:visible;backdrop-filter:none}
+  .nav-actions{width:auto;flex:0 0 auto;margin-left:auto;justify-content:flex-end}
+  .nav-menu-toggle{position:relative;z-index:1002}
+  .nav-actions .navlinks{display:flex!important;position:fixed;inset:0 auto 0 0;z-index:1001;
+    width:min(84vw,320px);height:100dvh;max-height:100dvh;overflow-y:auto;
+    padding:82px 18px 24px;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    gap:8px;border:0;border-right:1px solid var(--line);border-radius:0 20px 20px 0;
+    background:var(--surface,#fff);box-shadow:20px 0 60px rgba(10,35,29,.22);
+    transform:translateX(-110%);visibility:hidden;transition:transform .22s ease,visibility .22s ease}
+  .nav.is-open .nav-actions .navlinks{transform:translateX(0);visibility:visible}
+  .nav.is-open:before{content:"";position:fixed;inset:0;z-index:1000;background:rgba(6,20,17,.48);cursor:pointer}
+  .nav-actions .navlinks a{width:100%;min-height:46px;flex:0 0 auto;justify-content:flex-start;padding:11px 13px;font-size:.95rem}
+  .nav-actions .navlinks a.button{justify-content:center}
+  html[data-theme='dark'] .nav-actions .navlinks{background:#172825;border-color:#2c4941}
+}
+@media(max-width:680px){
+  .shell{padding:12px 12px 32px}
+  .nav{padding:10px 12px;margin-bottom:18px}
+  .logo{font-size:1.05rem;gap:8px}
+  .nav-actions{gap:6px}
+  .nav-menu-toggle,.theme-toggle{min-height:40px;padding:7px 9px;font-size:.75rem}
+  .hero{padding:clamp(20px,6vw,28px) clamp(16px,5vw,22px)}
+  .formgrid{grid-template-columns:minmax(0,1fr)}
+  .directory-search{grid-template-columns:minmax(0,1fr)}
+  .actions{align-items:stretch}
+  .actions>.button,.actions>button{flex:1 1 100%;text-align:center;justify-content:center}
+  .inline-form,.directory-search,.formgrid{min-width:0}
+  .inline-form button,.directory-search button{width:100%;white-space:normal}
+  .slot-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
+  .landing-stats{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+  .landing-footer{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+  .doctor-result .actions,.doctor-actions{grid-template-columns:minmax(0,1fr)}
+  .table-wrap,table{max-width:100%}
+  .panel__heading{font-size:clamp(1.65rem,7vw,2.5rem)}
+}
+@media(max-width:380px){
+  .nav{padding:9px}
+  .logo{font-size:.94rem;gap:6px}
+  .nav-actions{gap:4px}
+  .nav-menu-toggle,.theme-toggle{min-height:38px;padding:6px 7px;font-size:.7rem}
+  .nav-menu-toggle{gap:6px}
+  .theme-toggle{width:40px;padding:6px;gap:0}
+  .theme-toggle [data-theme-label]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .theme-toggle .icon{width:18px;height:18px}
+  .logo{gap:5px}
+  .logo svg{width:30px;height:30px;flex:0 0 30px}
+  .nav-menu-toggle{width:40px;padding:6px;gap:0}
+  .nav-menu-toggle [data-nav-label]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+}
+@media(max-width:320px){
+  .shell{padding-inline:8px}
+  .nav{padding:8px;gap:4px}
+  .logo{font-size:.86rem}
+  .nav-actions{gap:3px}
+  .nav-menu-toggle,.theme-toggle{width:36px;min-height:36px;padding:5px}
+  .panel,.card{padding:12px}
+  .hero{padding:18px 13px}
+}
+@media(prefers-reduced-motion:reduce){.nav-actions .navlinks{transition:none}}
+</style>"""
     theme_script = """<script>
 const themeToggle = document.querySelector('[data-theme-toggle]');
 const storedTheme = localStorage.getItem('mediguide-theme') || 'light';
@@ -1177,6 +1365,33 @@ themeToggle?.addEventListener('click', () => {
     localStorage.setItem('mediguide-theme', nextTheme);
     updateThemeLabel();
 });
+const nav = document.querySelector('.nav');
+const navMenuToggle = document.querySelector('[data-nav-toggle]');
+const navMenuLabel = navMenuToggle?.querySelector('[data-nav-label]');
+function setNavMenuOpen(open) {
+    if (!nav || !navMenuToggle) return;
+    nav.classList.toggle('is-open', open);
+    navMenuToggle.setAttribute('aria-expanded', String(open));
+    if (navMenuLabel) navMenuLabel.textContent = open ? 'Close' : 'Menu';
+}
+navMenuToggle?.addEventListener('click', () => {
+    setNavMenuOpen(navMenuToggle.getAttribute('aria-expanded') !== 'true');
+});
+nav?.querySelectorAll('.navlinks a').forEach(link => {
+    link.addEventListener('click', () => setNavMenuOpen(false));
+});
+document.addEventListener('click', event => {
+    if (nav?.classList.contains('is-open') && !nav.contains(event.target)) setNavMenuOpen(false);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && nav?.classList.contains('is-open')) {
+        setNavMenuOpen(false);
+        navMenuToggle?.focus();
+    }
+});
+window.addEventListener('resize', () => {
+    if (window.innerWidth > 1050 && nav?.classList.contains('is-open')) setNavMenuOpen(false);
+});
 document.querySelector('[data-back-button]')?.addEventListener('click', () => {
     const referrer = document.referrer ? new URL(document.referrer) : null;
     if (referrer && referrer.origin === window.location.origin && window.history.length > 1) window.history.back();
@@ -1184,7 +1399,7 @@ document.querySelector('[data-back-button]')?.addEventListener('click', () => {
 });
 </script>"""
     page_tools = "" if title == "MediGuide" else "<div class='page-tools'><button class='back-button' type='button' data-back-button aria-label='Return to the previous page'>Back</button></div>"
-    response = HTMLResponse(f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>{branding.head_links()}<meta http-equiv='cache-control' content='no-store'><title>{escape(title)}</title>{CSS}{polish}{landing}{landing_fix}{theme}{VISUAL_LAYER}</head><body><main class='shell'><nav class='nav' aria-label='Main navigation'>{branding.logo_lockup()}<div class='nav-actions'><div class='navlinks'>{account}</div>{theme_toggle}</div></nav>{page_tools}{content}<div class='footer'>General health information and appointment support. Not a replacement for professional medical advice.</div></main>{theme_script}</body></html>")
+    response = HTMLResponse(f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>{branding.head_links()}<meta http-equiv='cache-control' content='no-store'><title>{escape(title)}</title>{CSS}{polish}{landing}{landing_fix}{theme}{VISUAL_LAYER}{responsive}</head><body><main class='shell'><nav class='nav' aria-label='Main navigation'>{branding.logo_lockup()}<div class='nav-actions'><button class='nav-menu-toggle' type='button' data-nav-toggle aria-controls='primary-navigation' aria-expanded='false'><span class='nav-menu-icon' aria-hidden='true'><span></span><span></span><span></span></span><span data-nav-label>Menu</span></button><div class='navlinks' id='primary-navigation'>{account}</div>{theme_toggle}</div></nav>{page_tools}{content}<div class='footer'>General health information and appointment support. Not a replacement for professional medical advice.</div></main>{theme_script}</body></html>")
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     return response
