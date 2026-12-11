@@ -282,20 +282,11 @@ textarea {
 .feature-card:nth-child(1) .icon-tile { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23138a78' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 12.5z'/%3E%3Cpath d='M8 8h8M8 11h5'/%3E%3C/svg%3E"); }
 .feature-card:nth-child(2) .icon-tile { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23138a78' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20s-7-3.6-7-9.1A4 4 0 0 1 12 8a4 4 0 0 1 7 2.9C19 16.4 12 20 12 20z'/%3E%3Cpath d='M12 5V2M10.5 3.5h3'/%3E%3C/svg%3E"); }
 .feature-card:nth-child(3) .icon-tile { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23138a78' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6'/%3E%3C/svg%3E"); }
-.feature-card a { font-size: 0; }
-.feature-card:nth-child(1) a::after { content: 'Explore care guidance'; font-size: .9rem; }
-.feature-card:nth-child(2) a::after { content: 'Meet your care team'; font-size: .9rem; }
-.feature-card:nth-child(3) a::after { content: 'Plan an appointment'; font-size: .9rem; }
+.feature-card a { font-size: .9rem; }
 .landing-hero { min-height: 430px; padding: clamp(28px, 6vw, 64px); border-radius: 24px; }
 .landing-stats { margin-top: 24px; }
 .process-grid { gap: clamp(20px, 4vw, 42px); }
-.trust-points span, .cta-proof span { font-size: 0 !important; }
-.trust-points span::after, .cta-proof span::after { content: attr(data-label); font-size: .9rem; }
-.trust-points span:nth-child(1)::after { content: 'Internal disease labels stay private'; }
-.trust-points span:nth-child(2)::after { content: 'Medical information is encrypted'; }
-.trust-points span:nth-child(3)::after { content: 'OTP and CAPTCHA stay with the patient'; }
-.cta-proof span:nth-child(1)::after { content: 'Free to get started'; }
-.cta-proof span:nth-child(2)::after { content: 'Private by design'; }
+.trust-points span, .cta-proof span { font-size: .9rem; }
 .conversation-card h3 { margin-bottom: 4px; color: #123d39; }
 .conversation-date { margin: 0 0 14px; color: #6a8980; font-size: .82rem; font-weight: 700; }
 @media (max-width: 680px) {
@@ -1405,6 +1396,133 @@ html.nav-open,html.nav-open body{overflow:hidden}
   .shell .doctor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
   .shell .landing-hero,.shell .trust-band,.shell .cta-band{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ------------------------------------------------------------------
+   Responsive hardening.
+
+   The rules above handle the named components; the rules below make
+   every page tolerate a narrow viewport and long content without
+   horizontal scroll, clipped controls, or text escaping its box.
+------------------------------------------------------------------ */
+
+/* Nothing may be wider than the screen. Fixed min-widths and long
+   unbreakable strings are the usual causes, so both are neutralised. */
+html,body{max-width:100%;overflow-x:hidden}
+.shell{width:100%;max-width:1180px;margin-inline:auto;min-width:0}
+.shell *,
+.shell *::before,
+.shell *::after{box-sizing:border-box}
+.shell p,.shell h1,.shell h2,.shell h3,.shell h4,.shell li,.shell dt,.shell dd,
+.shell label,.shell .muted,.shell .card-meta,.shell .notice,.shell .alert,
+.shell .doctor-card__warn,.shell .footer{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.shell .eyebrow,.shell .badge,.shell .chip,.shell .tag,.shell .status-pill{
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.shell .doctor-card__name,.shell .doctor-card__specialty{min-width:0}
+.shell img,.shell svg,.shell video,.shell iframe,.shell canvas{max-width:100%}
+.shell input,.shell select,.shell textarea{max-width:100%;min-width:0;font-size:16px}
+.shell .button,.shell button,.shell .act,.shell .slot-chip,.shell .live-slot,
+.shell .live-date,.shell .theme-toggle,.shell .nav-menu-toggle,.shell .back-button{
+  min-width:0;
+  max-width:100%;
+  min-height:44px;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.shell .doctor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shell .doctor-actions>*{min-width:0;width:100%}
+.shell .inline-form{flex-wrap:wrap}
+.shell .inline-form .field{min-width:min(100%,200px);flex:1 1 200px}
+.shell .directory-search{grid-template-columns:minmax(0,1fr) auto}
+.shell .directory-search>.field{min-width:0}
+.shell .directory-search input,.shell .directory-search select{width:100%}
+
+/* Wide content scrolls inside its own box instead of the page. */
+.shell .table-wrap,.shell .chat-session,.shell pre,.shell code{
+  max-width:100%;
+  overflow-x:auto;
+}
+.shell table{border-collapse:collapse;max-width:100%}
+.shell td,.shell th{overflow-wrap:anywhere;word-break:break-word}
+
+/* Header: keep logo, menu and theme controls on one line, and give the
+   mobile drawer a usable width on the smallest phones. */
+.nav>.logo{min-width:0;flex:0 1 auto;overflow:hidden}
+.nav>.logo .logo__word{overflow:hidden;text-overflow:ellipsis}
+.nav-menu-toggle{display:none}
+@media(max-width:1050px){
+  .nav-menu-toggle{display:inline-flex}
+}
+@media(max-width:680px){
+  .shell{padding-inline:12px}
+  .nav{gap:8px;padding:10px 12px;margin-bottom:18px}
+  .nav>.logo{font-size:.98rem;gap:8px}
+  .nav-actions{gap:6px}
+  .hero,.panel--hero{padding:clamp(22px,7vw,32px) clamp(16px,5vw,22px);border-radius:18px}
+  .hero h1,.panel--hero h1,.panel__heading{font-size:clamp(1.7rem,8vw,2.4rem);line-height:1.12}
+  .landing-hero{min-height:0}
+  .landing-hero .actions,.hero .actions,.actions{width:100%}
+  .actions>.button,.actions>button,.actions>a{flex:1 1 100%;width:100%;justify-content:center;text-align:center}
+  .landing-stats{grid-template-columns:1fr;gap:1px}
+  .landing-stats strong{font-size:1.8rem;overflow-wrap:anywhere}
+  .landing-stats span{font-size:.78rem;overflow-wrap:anywhere}
+  .section-intro{flex-direction:column;align-items:flex-start;gap:8px}
+  .section-intro>p{max-width:100%}
+  .process-grid{grid-template-columns:1fr;gap:20px}
+  .trust-band{grid-template-columns:1fr;gap:20px;padding:22px 18px}
+  .cta-band{grid-template-columns:1fr;gap:16px;padding:24px 20px;text-align:center;justify-items:center}
+  .cta-copy h2{font-size:clamp(1.4rem,6.5vw,1.8rem)}
+  .cta-proof{justify-content:center}
+  .cta-button{width:100%;min-width:0;justify-content:center;text-align:center}
+  .landing-footer{grid-template-columns:1fr;gap:20px}
+  .directory-search{grid-template-columns:minmax(0,1fr);padding:14px}
+  .directory-search button{width:100%;white-space:normal}
+  .doctor-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .doctor-card{min-height:0;padding:18px}
+  .doctor-card__top{grid-template-columns:46px minmax(0,1fr);row-gap:8px}
+  .doctor-card .badge{grid-column:2;justify-self:start;white-space:normal}
+  .doctor-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .act{padding:0 8px;font-size:.78rem;gap:5px}
+  .act svg{width:14px;height:14px}
+  .slot-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:8px}
+  .slot-chip{padding:10px 8px}
+  .slot-chip__time{font-size:.85rem;overflow-wrap:anywhere}
+  .summary-row{flex-direction:column;gap:3px}
+  .summary-row dd{text-align:left;overflow-wrap:anywhere}
+  .auth{margin:24px auto;padding:22px 16px;max-width:100%}
+  .auth h1{font-size:clamp(2rem,10vw,2.7rem);overflow-wrap:anywhere}
+  .auth-options{flex-direction:column;align-items:flex-start;gap:10px}
+  .auth-submit{width:100%}
+  .formgrid{grid-template-columns:minmax(0,1fr)}
+  .field.full{grid-column:auto}
+  .chat-bubble{max-width:94%}
+  .footer{font-size:.8rem;overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  .shell{padding-inline:8px}
+  .nav{padding:8px;gap:6px}
+  .logo{font-size:.84rem;gap:6px}
+  .logo svg{width:30px;height:30px;flex:0 0 30px}
+  .nav-actions{gap:4px}
+  .nav-menu-toggle,.theme-toggle{min-height:40px;padding:6px 8px;font-size:.72rem}
+  .hero,.panel--hero{padding:20px 14px}
+  .panel,.card{padding:14px}
+  .doctor-actions{grid-template-columns:minmax(0,1fr)}
+  .landing-stats div{padding:18px 12px}
+}
+@media(max-width:320px){
+  .nav-menu-toggle [data-nav-label],
+  .theme-toggle [data-theme-label]{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  .nav-menu-toggle,.theme-toggle{width:40px;padding:6px;gap:0;justify-content:center}
+}
 </style>"""
     theme_script = """<script>
 const themeToggle = document.querySelector('[data-theme-toggle]');
@@ -1487,6 +1605,30 @@ def _oladoc_directory(city: str = "Lahore") -> list[Dict[str, Any]]:
     from . import oladoc_provider
 
     return oladoc_provider.directory_doctors(city)
+
+
+def _is_live_slot_submission(
+    doctor: Dict[str, Any],
+    requested_date: str,
+    time_24: str,
+    time_label: str,
+    clinic_id: str,
+    slot_id: str,
+) -> bool:
+    try:
+        parsed_date = date.fromisoformat(requested_date)
+    except ValueError:
+        return False
+    provider_id = str(doctor.get("provider_doctor_id") or "")
+    return bool(
+        parsed_date.isoformat() == requested_date
+        and re.fullmatch(r"\d{2}:\d{2}", time_24)
+        and provider_id
+        and clinic_id
+        and time_label
+        and oladoc_provider._to_24h(time_label) == time_24
+        and slot_id == f"{provider_id}:{clinic_id}:{requested_date}:{time_24}"
+    )
 
 
 def _doctor_diseases(specialist_id: str) -> str:
@@ -1704,7 +1846,7 @@ def register_ui_routes(app: Any) -> None:
                 f"<div class='card appointment'><div class='appointment-title'>{escape(item['specialistName'])}</div><div class='appointment-meta'>{escape(item['specialistSpecialty'])} · {escape(item['date'])} at {escape(item['time'])}</div><div class='appointment-meta'>Reference: {escape(item.get('bookingReference', 'Pending'))}</div><div class='appointment-meta'>Reason: {escape(item.get('reason', 'Not provided'))}</div><div class='actions'><span class='tag'>{escape(item.get('status', 'confirmed'))}</span>{cancel_button}</div></div>"
             )
         recent = "".join(recent_items) or "<div class='notice'>You have no appointments yet. Choose a specialist to get started.</div>"
-        content = f"<section class='hero'><div class='eyebrow'>MediGuide care desk</div><h1>Good to see you, {escape(user['fullName'].split()[0])}.</h1><p>Find a specialist, plan a physical appointment, and keep every confirmation in one place.</p><div class='actions'><a class='button' href='/ui/chat'>Open AI health chat</a><a class='button secondary' href='/ui/doctors'>Find an Oladoc doctor</a><a class='button secondary' href='/ui/profile'>Manage profile</a></div></section><section class='section'><div class='grid'><div class='stat'><div class='eyebrow'>Oladoc doctors</div><div class='stat-value'>{_directory_stat()}</div><div class='stat-label'>Pay-at-clinic profiles</div></div><div class='stat'><div class='eyebrow'>Confirmed appointments</div><div class='stat-value'>{len(confirmed_appointments)}</div><div class='stat-label'>Active confirmed visits</div></div><div class='stat'><div class='eyebrow'>Care location</div><div class='stat-value'>{escape(user.get('city', 'Lahore'))}</div><div class='stat-label'>Your preferred city</div></div></div></section><section class='section'><div class='eyebrow'>Start with what you need</div><h2>Plan your next step</h2><div class='grid'><a class='card quick-card' href='/ui/chat'><div class='avatar'>01</div><h3>Get care guidance</h3><p class='muted'>Describe symptoms and review precautions with specialist routing.</p></a><a class='card quick-card' href='/ui/doctors'><div class='avatar'>02</div><h3>Find a specialist</h3><p class='muted'>Search Oladoc doctors by symptoms, specialty, rating, and city.</p></a></div></section><section class='section'><div class='eyebrow'>Your care history</div><h2>Appointments</h2>{recent}</section>"
+        content = f"<section class='hero'><div class='eyebrow'>MediGuide care desk</div><h1>Good to see you, {escape(user['fullName'].split()[0])}.</h1><p>Find a specialist, plan a physical appointment, and keep every confirmation in one place.</p><div class='actions'><a class='button' href='/ui/chat'>Open AI health chat</a><a class='button secondary' href='/ui/doctors'>Find an Oladoc doctor</a><a class='button secondary' href='/ui/profile'>Manage profile</a></div></section><section class='section'><div class='grid'><div class='stat'><div class='eyebrow'>Oladoc doctors</div><div class='stat-value'>{_directory_stat()}</div><div class='stat-label'>Profiles in the live directory</div></div><div class='stat'><div class='eyebrow'>Confirmed appointments</div><div class='stat-value'>{len(confirmed_appointments)}</div><div class='stat-label'>Active confirmed visits</div></div><div class='stat'><div class='eyebrow'>Care location</div><div class='stat-value'>{escape(user.get('city', 'Lahore'))}</div><div class='stat-label'>Your preferred city</div></div></div></section><section class='section'><div class='eyebrow'>Start with what you need</div><h2>Plan your next step</h2><div class='grid'><a class='card quick-card' href='/ui/chat'><div class='avatar'>01</div><h3>Get care guidance</h3><p class='muted'>Describe symptoms and review precautions with specialist routing.</p></a><a class='card quick-card' href='/ui/doctors'><div class='avatar'>02</div><h3>Find a specialist</h3><p class='muted'>Search Oladoc doctors by symptoms, specialty, rating, and city.</p></a></div></section><section class='section'><div class='eyebrow'>Your care history</div><h2>Appointments</h2>{recent}</section>"
         return _page(content, user)
 
     @app.get("/ui/doctors", response_class=HTMLResponse)
@@ -2524,14 +2666,20 @@ if (location.search && document.querySelector('.directory-results')) {
         reason = str(form.get("reason", "")).strip()
         slot_id = str(form.get("slotId", "")).strip()
 
-        if not appointment_date or not time_24:
-            return _page(
-                "<section class='panel'><h1>Choose a live slot first</h1>"
-                "<p class='alert alert--warn'>Pick a time from this doctor's live availability.</p>"
+        if not _is_live_slot_submission(
+            doctor, appointment_date, time_24, time_label, clinic_id, slot_id
+        ):
+            response = _page(
+                "<section class='panel'><h1>Choose a verified live slot</h1>"
+                "<p class='alert alert--warn'>This booking did not match a live slot "
+                "from Oladoc. Nothing was booked. Refresh the schedule and choose an "
+                "exact date, time, and clinic.</p>"
                 f"<a class='button primary' href='/ui/slots/{quote(str(doctor['doctor_id']), safe='')}'>"
                 "Check live slots</a></section>",
-                user, "Booking | MediGuide",
+                user, "Live slot required | MediGuide",
             )
+            response.status_code = 400
+            return response
 
         # The clinic is resolved by the worker, because reading it needs a live
         # page load and this request must return straight away.
@@ -2875,8 +3023,8 @@ if (location.search && document.querySelector('.directory-results')) {
         steps = [
             (booking_session.DOCTOR_VERIFIED, "Doctor verified on the provider"),
             (booking_session.SLOT_SELECTED, "Slot selected"),
-            (booking_session.PATIENT_DETAILS_FILLED, "Your details filled in"),
             (booking_session.OTP_VERIFIED, "Verification code accepted"),
+            (booking_session.PATIENT_DETAILS_FILLED, "Your details filled in"),
             (booking_session.CONFIRMED, "Provider confirmed"),
         ]
         reached = {entry["state"] for entry in session.get("history", [])}
@@ -2928,20 +3076,52 @@ if (location.search && document.querySelector('.directory-results')) {
                                    "so nothing was submitted. Everything up to the final step completed.",
                 "DOCTOR_IDENTITY_MISMATCH": "The provider displayed a different doctor, so we stopped. "
                                             "No other doctor was booked in their place.",
-                "SLOT_NO_LONGER_AVAILABLE": "That time was taken while we were booking. Pick another live slot.",
+                "SLOT_NO_LONGER_AVAILABLE": "Oladoc no longer shows your selected time. Nothing was booked.",
                 "OTP_TIMEOUT": "The verification code was not entered in time.",
                 "OTP_REJECTED": "The provider did not accept that verification code.",
+                "HUMAN_VERIFICATION_REQUIRED": "Oladoc requires a human verification. MediGuide did not "
+                                               "attempt to solve or bypass it.",
+                "PATIENT_DETAILS_REQUIRED": "Oladoc requires a patient detail that MediGuide could not "
+                                            "verify or fill. No booking was submitted.",
+                "CLINIC_REQUIRED": "Choose a clinic from the doctor's live Oladoc schedule first.",
+                "CLINIC_NO_LONGER_AVAILABLE": "The selected clinic is no longer listed for this doctor.",
                 "PROVIDER_DID_NOT_CONFIRM": "The provider did not confirm the appointment, so it is not booked.",
                 "PROVIDER_BROWSER_CLOSED": "The provider browser closed before MediGuide could finish. No confirmation was received. Refresh the live slots and try again.",
                 "NO_CLINIC_PUBLISHED": "This doctor has no clinic taking online bookings right now, "
                                        "so we could not open a booking form for them.",
                 "SESSION_EXPIRED": "This booking page sat idle too long and timed out. Nothing was booked.",
             }.get(code, "The provider flow could not be completed.")
-            provider_url = str(session.get("providerProfileUrl") or "")
+            provider_url = str(
+                summary.get("providerBookingUrl") or session.get("providerProfileUrl") or ""
+            )
             manual = (
                 f"<a class='button primary' href='{escape(provider_url)}' target='_blank' "
-                "rel='noopener noreferrer'>Open Oladoc to finish manually</a>" if provider_url else ""
+                "rel='noopener noreferrer'>Open this Oladoc booking page</a>" if provider_url else ""
             )
+            alternative_link = ""
+            alternative = summary.get("alternativeSlot") or {}
+            alternative_date = str(alternative.get("date") or "")
+            alternative_time = str(alternative.get("timeLabel") or "")
+            alternative_clinic = str(
+                alternative.get("clinicId") or summary.get("clinicId") or ""
+            )
+            if code == "SLOT_NO_LONGER_AVAILABLE" and alternative_date and alternative_time:
+                alternative_url = (
+                    f"/ui/slots/{quote(str(summary['doctorId']), safe='')}"
+                    f"?date={quote(alternative_date)}&clinic={quote(alternative_clinic)}"
+                )
+                alternative_link = (
+                    f"<p class='card-meta'>Oladoc next showed "
+                    f"<strong>{escape(alternative_date)} at {escape(alternative_time)}</strong>. "
+                    "This is not reserved; review the live schedule before choosing it.</p>"
+                    f"<a class='button primary' href='{escape(alternative_url)}'>"
+                    "Review this live alternative</a>"
+                )
+            elif code == "SLOT_NO_LONGER_AVAILABLE" and summary.get("alternativeSearchPending"):
+                alternative_link = (
+                    "<p class='card-meta'>Checking Oladoc's live schedule for the next available "
+                    "time. This page will refresh automatically.</p>"
+                )
             window_open = summary.get("providerWindowOpen")
             if code == "PROVIDER_BROWSER_CLOSED":
                 next_step = (
@@ -2959,10 +3139,15 @@ if (location.search && document.querySelector('.directory-results')) {
                     "Your details are safe on this page. Answer the question below so we know "
                     "whether to record this appointment."
                 )
+            elif code == "HUMAN_VERIFICATION_REQUIRED":
+                next_step = (
+                    "Open the official Oladoc booking page to complete its human check. "
+                    "The selected time may change, so verify it again there."
+                )
             else:
                 next_step = (
-                    "Your details are safe on this page. Confirm the checklist below, "
-                    "then use them to complete the booking on Oladoc."
+                    "No appointment was confirmed. Refresh the live schedule before choosing "
+                    "another time or continuing on Oladoc."
                 )
             headline = (
                 f"<div class='alert alert--warn'><strong>Finish your booking in the Oladoc "
@@ -2975,9 +3160,11 @@ if (location.search && document.querySelector('.directory-results')) {
             body = (
                 headline
                 + f"<p class='card-meta'>{next_step}</p>"
-                f"<div class='actions'>{manual}"
+                + alternative_link
+                + f"<div class='actions'>{manual}"
                 f"<a class='button secondary' href='/ui/slots/"
-                f"{quote(str(session['doctorId']), safe='')}'>Choose another time</a>"
+                f"{quote(str(session['doctorId']), safe='')}?clinic={quote(str(summary.get('clinicId') or ''))}'>"
+                "Choose another time</a>"
                 "<a class='button secondary' href='/ui/doctors'>Choose another doctor</a></div>"
             )
         else:
@@ -2992,10 +3179,14 @@ if (location.search && document.querySelector('.directory-results')) {
         # patient has nothing to type. Refreshing under an open question, an
         # open checklist or an OTP box would discard what they are entering.
         still_working = summary["state"] not in {booking_session.CONFIRMED, booking_session.FAILED}
+        alternative_search_pending = bool(summary.get("alternativeSearchPending"))
         awaiting_input = (
             summary["awaitingOtp"] or ask_outcome or not summary.get("checklistComplete")
         )
-        refresh = "<meta http-equiv='refresh' content='4'>" if still_working and not awaiting_input else ""
+        refresh = (
+            "<meta http-equiv='refresh' content='4'>"
+            if (still_working and not awaiting_input) or alternative_search_pending else ""
+        )
         # Order of the flow: ask what happened, then show what we filled in,
         # then the checklist. Nothing later is shown until the question is
         # answered, so the patient is never asked to confirm details for a
@@ -3080,11 +3271,16 @@ if (location.search && document.querySelector('.directory-results')) {
         try:
             clinics = await asyncio.to_thread(oladoc_provider.get_doctor_clinics, doctor)
             if clinics:
-                chosen = next((c for c in clinics if c["clinicId"] == clinic_id), None) or clinics[0]
-                clinic_id = chosen["clinicId"]
-                schedule = await asyncio.to_thread(
-                    oladoc_provider.get_live_slots, doctor, requested_date, clinic_id=clinic_id
-                )
+                chosen = next((c for c in clinics if c["clinicId"] == clinic_id), None)
+                if clinic_id and chosen is None:
+                    error = "That clinic is no longer listed on this doctor's Oladoc profile."
+                    error_code = "CLINIC_NOT_FOUND"
+                else:
+                    chosen = chosen or clinics[0]
+                    clinic_id = chosen["clinicId"]
+                    schedule = await asyncio.to_thread(
+                        oladoc_provider.get_live_slots, doctor, requested_date, clinic_id=clinic_id
+                    )
         except oladoc_provider.ProviderError as exc:
             error, error_code = str(exc), getattr(exc, "code", "PROVIDER_UNAVAILABLE")
         except ValueError as exc:
@@ -3152,7 +3348,6 @@ if (location.search && document.querySelector('.directory-results')) {
                 f"<input type='hidden' name='timeLabel' value='{escape(slot['startLabel'])}'>"
                 f"<input type='hidden' name='clinicId' value='{escape(clinic_id)}'>"
                 f"<input type='hidden' name='slotId' value='{escape(slot['slotId'])}'>"
-                f"<input type='hidden' name='reason' value='Appointment booked through MediGuide'>"
                 f"<button class='slot-chip' type='submit' "
                 f"aria-label='Book {escape(schedule['date'])} at {escape(slot['startLabel'])}'>"
                 f"<span class='slot-chip__time'>{escape(slot['startLabel'])}</span>"
@@ -3170,13 +3365,14 @@ if (location.search && document.querySelector('.directory-results')) {
         else:
             upcoming = "".join(
                 f"<a class='chip chip--link' href='/ui/slots/{doctor_key}?date={escape(d)}&clinic={escape(clinic_id)}'>{escape(d)}</a>"
-                for d in (schedule.get("availableDates") or [])[:10] if d != schedule["date"]
+                for d in (schedule.get("calendarDates") or [])[:10] if d != schedule["date"]
             )
             body = (
                 "<div class='alert alert--warn'><strong>NO_SLOTS_PUBLISHED</strong> &middot; "
                 f"Oladoc published no bookable times for {escape(schedule['date'])} at this clinic. "
                 "This reflects the provider's real schedule; no example times are shown.</div>"
-                + (f"<p class='card-meta'>Other dates this clinic offers:</p><div class='chip-row'>{upcoming}</div>" if upcoming else "")
+                + (f"<p class='card-meta'>Other dates on Oladoc's calendar. Check a date "
+                   f"to see whether it has live times:</p><div class='chip-row'>{upcoming}</div>" if upcoming else "")
             )
 
         content = (
@@ -3208,52 +3404,10 @@ if (location.search && document.querySelector('.directory-results')) {
                 "Doctor not found | MediGuide",
             )
 
-        flow_log.event(flow_log.DOCTOR_SELECTED, **identity.describe(doctor))
-        flow_log.event(flow_log.APPOINTMENT_DOCTOR_SET, doctor_id=doctor.get("doctor_id"))
-
-        preset_date = str(request.query_params.get("date", "")).strip()
-        preset_time = str(request.query_params.get("time", "")).strip()
-        preset_clinic = str(request.query_params.get("clinic", "")).strip()
-        preset_time_label = str(request.query_params.get("label", "")).strip() or preset_time
-        profile_url = identity.booking_url_for(doctor)
-        profile_link = (
-            f"<p class='muted'><a href='{escape(profile_url)}' target='_blank' rel='noopener'>Open this exact Oladoc profile</a></p>"
-            if profile_url else
-            "<p class='notice danger'><strong>DOCTOR_PROFILE_UNAVAILABLE</strong> &middot; No Oladoc profile URL is on file for this doctor, so automated booking cannot verify them.</p>"
+        return RedirectResponse(
+            f"/ui/slots/{quote(str(doctor['doctor_id']), safe='')}",
+            status_code=303,
         )
-        identity_note = {
-            "provider_doctor_id": "Verified by this doctor's Oladoc provider id.",
-            "profile_url": "Verified by this doctor's exact Oladoc profile URL.",
-            "name_specialty": "Only name and specialty are available for verification.",
-        }.get(str(doctor.get("identity_strength")), "")
-
-        content = (
-            "<section class='panel'><div class='eyebrow'>Real provider booking</div>"
-            f"<h1>Book with {escape(doctor['doctor_name'])}</h1>"
-            f"<p class='muted'>{escape(doctor.get('specialty', ''))}"
-            f"{' &middot; ' + escape(doctor.get('location', '')) if doctor.get('location') else ''}</p>"
-            f"<p class='muted'>{escape(identity_note)}</p>"
-            f"{profile_link}"
-            "<form method='post' action='/ui/booking/start'>"
-            f"<input type='hidden' name='doctorId' value='{escape(str(doctor['doctor_id']))}'>"
-            f"<input type='hidden' name='clinicId' value='{escape(preset_clinic)}'>"
-            f"<input type='hidden' name='timeLabel' value='{escape(preset_time_label)}'>"
-            "<div class='formgrid'>"
-            "<div class='field'><label for='booking-doctor'>Doctor</label>"
-            f"<input id='booking-doctor' name='doctorName' value='{escape(doctor['doctor_name'])}' readonly>"
-            "<span class='muted'>This appointment is locked to the doctor you selected.</span></div>"
-            f"<div class='field'><label>Specialty</label><input value='{escape(doctor.get('specialty', ''))}' readonly></div>"
-            f"<div class='field'><label for='booking-date'>Date from live schedule</label>"
-            f"<input id='booking-date' name='date' type='date' value='{escape(preset_date)}' required></div>"
-            f"<div class='field'><label for='booking-time'>Time from live schedule</label>"
-            f"<input id='booking-time' name='time' type='time' value='{escape(preset_time)}' required></div>"
-            "<div class='field full'><label>Reason for visit</label>"
-            "<textarea name='reason' required placeholder='Tell the doctor what you would like help with.'></textarea></div>"
-            "</div><button type='submit'>Start real booking</button></form>"
-            "<p class='muted'>OTP and CAPTCHA are completed by you. Payment remains pay at clinic. "
-            "We verify the doctor on Oladoc before anything is submitted.</p></section>"
-        )
-        return _page(content, user, "Book appointment | MediGuide")
 
     @app.post("/ui/appointments/real")
     async def ui_real_appointment_book(request: Request):

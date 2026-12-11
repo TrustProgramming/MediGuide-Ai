@@ -14,3 +14,7 @@ python_backend/data/medical/
 python_backend/data/chroma/
 *.db-wal
 *.db-shm
+
+# Local credentials and root-level temporary audit artifacts
+/python_backend/data/.mediguide-secret
+/tmp_*

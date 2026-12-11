@@ -319,7 +319,7 @@ def get_live_schedule(specialist: Dict[str, Any], requested_date: str) -> Dict[s
         "structuredSlots": result["slots"],
         "timezone": result["timezone"],
         "clinic": physical[0],
-        "availableDates": result["availableDates"],
+        "calendarDates": result["calendarDates"],
         "reason": result["reason"],
         "sourceUrl": result["sourceUrl"],
     }

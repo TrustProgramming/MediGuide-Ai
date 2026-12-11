@@ -38,10 +38,10 @@ TERMINAL_STATES = {CONFIRMED, FAILED}
 ALLOWED_TRANSITIONS: Dict[str, set] = {
     CREATED: {DOCTOR_VERIFIED, FAILED},
     DOCTOR_VERIFIED: {SLOT_SELECTED, FAILED},
-    SLOT_SELECTED: {PATIENT_DETAILS_FILLED, FAILED},
-    PATIENT_DETAILS_FILLED: {OTP_REQUIRED, BOOKING_SUBMITTED, FAILED},
+    SLOT_SELECTED: {OTP_REQUIRED, PATIENT_DETAILS_FILLED, FAILED},
+    PATIENT_DETAILS_FILLED: {BOOKING_SUBMITTED, FAILED},
     OTP_REQUIRED: {OTP_VERIFIED, FAILED},
-    OTP_VERIFIED: {BOOKING_SUBMITTED, FAILED},
+    OTP_VERIFIED: {PATIENT_DETAILS_FILLED, FAILED},
     BOOKING_SUBMITTED: {CONFIRMED, FAILED},
     CONFIRMED: set(),
     FAILED: set(),
@@ -99,9 +99,12 @@ class _Registry:
             "providerProfileUrl": str(doctor.get("oladoc_profile_url", "")),
             "clinicId": str(clinic_id),
             "clinicName": str(clinic_name),
+            "providerBookingUrl": "",
             "date": str(date),
             "slotId": str(slot_id),
             "slotLabel": str(slot_label),
+            "alternativeSlot": {},
+            "alternativeSearchPending": False,
             "state": CREATED,
             # What the provider page accepted automatically, field by field, so
             # the patient is only asked to complete what genuinely failed.
@@ -154,7 +157,7 @@ class _Registry:
         **updates: Any,
     ) -> Dict[str, Any]:
         """Move to a new state, refusing changes to the pinned identity."""
-        forbidden = {"doctorId", "providerDoctorId", "date", "slotId", "userId"}
+        forbidden = {"doctorId", "providerDoctorId", "clinicId", "date", "slotId", "userId"}
         illegal = forbidden & set(updates)
         if illegal:
             raise SessionError(f"A booking session cannot change {', '.join(sorted(illegal))} after creation.")
@@ -219,9 +222,13 @@ def summarize(session: Dict[str, Any]) -> Dict[str, Any]:
         "doctorId": session["doctorId"],
         "doctorName": session["doctorName"],
         "specialty": session["specialty"],
+        "clinicId": session["clinicId"],
         "clinicName": session["clinicName"],
+        "providerBookingUrl": session.get("providerBookingUrl", ""),
         "date": session["date"],
         "slotLabel": session["slotLabel"],
+        "alternativeSlot": dict(session.get("alternativeSlot") or {}),
+        "alternativeSearchPending": bool(session.get("alternativeSearchPending")),
         "providerAppointmentId": session.get("providerAppointmentId", ""),
         "error": session.get("error", ""),
         "isConfirmed": session["state"] == CONFIRMED,

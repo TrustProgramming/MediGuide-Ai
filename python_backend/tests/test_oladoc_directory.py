@@ -37,19 +37,13 @@ def test_a_different_doctor_does_not_match():
     assert not op._name_matches_slug("Dr. Ayesha Ashfaq", "hashir-amin-malik")
 
 
-def test_name_recovered_from_slug_when_the_card_text_is_useless():
-    assert op._slug_to_name("hashir-amin-malik") == "Dr. Hashir Amin Malik"
-
-
-def test_specialty_suffix_is_not_part_of_the_name():
-    """Oladoc appends the specialty when two doctors share a name."""
-    assert op._slug_to_name("syed-raza-hussain-neurologist", "neurologist") == (
-        "Dr. Syed Raza Hussain"
-    )
-
-
-def test_slug_without_that_suffix_is_untouched():
-    assert op._slug_to_name("maida-ayub", "neurologist") == "Dr. Maida Ayub"
+def test_listing_name_must_be_observed_and_match_the_profile_slug():
+    assert op._doctor_name_from_listing(
+        "Book appointment", "Book appointment", "hashir-amin-malik"
+    ) == ""
+    assert op._doctor_name_from_listing(
+        "View profile", "Dr. Hashir Amin Malik\nNeurologist", "hashir-amin-malik"
+    ) == "Dr. Hashir Amin Malik"
 
 
 # ----------------------------------------------------------- bookable on Oladoc

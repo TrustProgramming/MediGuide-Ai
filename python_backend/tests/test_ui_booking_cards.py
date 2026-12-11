@@ -1,7 +1,47 @@
 import importlib
 
 from app.agents.qa import answer_symptoms
-from app.ui import _doctor_cards, _resolve_booking_target
+from app.ui import (
+    _doctor_cards,
+    _is_live_slot_submission,
+    _page,
+    _resolve_booking_target,
+)
+
+
+def test_page_renders_responsive_navigation_control():
+    html = _page("<p>Page content</p>").body.decode()
+
+    assert "data-nav-toggle" in html
+    assert "aria-controls='primary-navigation' aria-expanded='false'" in html
+    assert "id='primary-navigation'" in html
+    assert "@media (max-width:1050px)" in html
+    assert "transform:translateX(-110%);visibility:hidden" in html
+    assert ".nav.is-open .nav-actions .navlinks{transform:translateX(0);visibility:visible}" in html
+    assert "navMenuToggle.setAttribute('aria-expanded', String(open))" in html
+
+
+def test_booking_start_requires_the_exact_live_slot_identity():
+    doctor = {"provider_doctor_id": "3637096"}
+    requested_date = "2099-12-12"
+    time_24 = "21:00"
+    time_label = "09:00 PM"
+    clinic_id = "3394"
+    slot_id = "3637096:3394:2099-12-12:21:00"
+
+    assert _is_live_slot_submission(
+        doctor, requested_date, time_24, time_label, clinic_id, slot_id
+    )
+    assert not _is_live_slot_submission(
+        doctor, requested_date, time_24, time_label, "other-clinic",
+        "3637096:3394:2099-12-12:21:00",
+    )
+    assert not _is_live_slot_submission(
+        doctor, requested_date, time_24, "08:00 PM", clinic_id, slot_id
+    )
+    assert not _is_live_slot_submission(
+        doctor, requested_date, time_24, time_label, clinic_id, "arbitrary",
+    )
 
 
 def test_doctor_card_has_playwright_booking_and_profile_actions():

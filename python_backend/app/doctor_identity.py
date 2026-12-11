@@ -184,7 +184,7 @@ def from_live_search_result(result: Dict[str, Any], *, city: str = "") -> Dict[s
         directory_url=result.get("oladocUrl", ""),
         source="live_search",
         rating_label=result.get("ratingLabel", ""),
-        booking_metadata={"payAtClinic": bool(result.get("payAtClinic", True))},
+        booking_metadata={},
     )
 
 

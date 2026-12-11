@@ -31,15 +31,26 @@ PATIENT = {"id": "u-1", "fullName": "Ayesha Khan", "email": "patient@example.com
 class StubDriver:
     """Provider stand-in. Records what it was asked to do."""
 
-    def __init__(self, *, needs_otp=True, confirm=True, mismatch=False, slot_gone=False):
+    def __init__(
+        self, *, needs_otp=True, confirm=True, mismatch=False, slot_gone=False,
+        needs_clinic=False, missing_patient_fields=False, human_verification=False,
+        next_slot=None, selected_slot_gone=False,
+    ):
         self.needs_otp, self.confirm = needs_otp, confirm
         self.mismatch, self.slot_gone = mismatch, slot_gone
+        self.selected_slot_gone = selected_slot_gone
+        self.needs_clinic = needs_clinic
+        self.missing_patient_fields = missing_patient_fields
+        self.human_verification = human_verification
+        self.next_slot = next_slot or {}
+        self.booking_url = ""
         self.opened_for = None
         self.selected = None
         self.filled = None
         self.otp_seen = None
         self.submitted = False
         self.closed = False
+        self.events = []
 
     def open_and_verify(self, doctor):
         if self.mismatch:
@@ -48,19 +59,34 @@ class StubDriver:
         return {"doctor_name": doctor["doctor_name"], "provider_doctor_id": doctor["provider_doctor_id"]}
 
     def select_slot(self, date, time_label):
+        self.events.append("select_slot")
         if self.slot_gone:
             return False
         self.selected = (date, time_label)
         return True
 
+    def selected_slot_is_available(self, date, time_label):
+        return not self.slot_gone and not self.selected_slot_gone
+
+    def next_available_slot(self, date, time_label):
+        return dict(self.next_slot)
+
+    def human_verification_required(self):
+        return self.human_verification
+
     def fill_patient(self, patient):
+        self.events.append("fill_patient")
         self.filled = dict(patient)
         return {"name": True, "email": True, "phone": True}
+
+    def required_patient_fields_missing(self):
+        return self.missing_patient_fields
 
     def otp_required(self):
         return self.needs_otp
 
     def submit_otp(self, code):
+        self.events.append("submit_otp")
         self.otp_seen = code
         return bool(code)
 
@@ -110,12 +136,14 @@ def test_flow_pauses_at_otp_and_resumes_when_the_patient_supplies_it(monkeypatch
     assert paused["state"] == bs.OTP_REQUIRED
     assert bs.summarize(paused)["awaitingOtp"] is True
     assert driver.submitted is False, "must not submit before the patient verifies"
+    assert "fill_patient" not in driver.events
 
     assert bw.provide_otp(sid, "445566") is True
     done = _wait_for(sid, lambda s: s["state"] in {bs.CONFIRMED, bs.FAILED})
 
     assert done["state"] == bs.CONFIRMED
     assert driver.otp_seen == "445566"
+    assert driver.events.index("submit_otp") < driver.events.index("fill_patient")
     assert driver.submitted is True
     assert done["providerAppointmentId"] == "OLA-55120"
     assert confirmed_with.get("state") == bs.CONFIRMED
@@ -174,11 +202,63 @@ def test_identity_mismatch_stops_before_anything_is_filled(monkeypatch):
 
 def test_taken_slot_fails_without_substituting_another(monkeypatch):
     monkeypatch.setenv("OLADOC_SUBMIT_MODE", "live")
-    driver = StubDriver(slot_gone=True)
+    next_slot = {
+        "date": "2026-09-22", "timeLabel": "04:00 PM",
+        "time24": "16:00", "clinicId": CLINIC["clinicId"],
+        "slotId": "2571726:17489:2026-09-22:16:00",
+    }
+    driver = StubDriver(slot_gone=True, next_slot=next_slot)
     session, _ = _start(driver)
     done = _wait_for(session["bookingSessionId"], lambda s: s["state"] == bs.FAILED)
     assert done["error"] == "SLOT_NO_LONGER_AVAILABLE"
     assert driver.submitted is False
+    assert bs.summarize(done)["alternativeSlot"] == next_slot
+
+
+def test_stale_recheck_preserves_patient_autofill_report(monkeypatch):
+    monkeypatch.setenv("OLADOC_SUBMIT_MODE", "live")
+    driver = StubDriver(needs_otp=False, selected_slot_gone=True)
+    session, _ = _start(driver)
+    done = _wait_for(session["bookingSessionId"], lambda s: s["state"] == bs.FAILED)
+
+    assert done["error"] == "SLOT_NO_LONGER_AVAILABLE"
+    assert done["autofill"] == {"name": True, "email": True, "phone": True}
+    assert driver.submitted is False
+
+
+def test_human_verification_stops_without_submitting(monkeypatch):
+    monkeypatch.setenv("OLADOC_SUBMIT_MODE", "live")
+    driver = StubDriver(needs_otp=False, human_verification=True)
+    session, _ = _start(driver)
+    done = _wait_for(session["bookingSessionId"], lambda s: s["state"] == bs.FAILED)
+    assert done["error"] == "HUMAN_VERIFICATION_REQUIRED"
+    assert driver.submitted is False
+
+
+def test_missing_required_provider_fields_stop_before_submit(monkeypatch):
+    monkeypatch.setenv("OLADOC_SUBMIT_MODE", "live")
+    driver = StubDriver(needs_otp=False, missing_patient_fields=True)
+    session, _ = _start(driver)
+    done = _wait_for(session["bookingSessionId"], lambda s: s["state"] == bs.FAILED)
+    assert done["error"] == "PATIENT_DETAILS_REQUIRED"
+    assert driver.submitted is False
+
+
+def test_worker_uses_the_user_selected_clinic(monkeypatch):
+    monkeypatch.setenv("OLADOC_SUBMIT_MODE", "live")
+    from app import oladoc_provider as op
+
+    clinics = [
+        {"clinicId": "wrong", "name": "Other clinic", "bookingUrl": "https://oladoc.com/appointment/1/2571726"},
+        {"clinicId": CLINIC["clinicId"], "name": CLINIC["name"],
+         "bookingUrl": f"https://oladoc.com/appointment/{CLINIC['clinicId']}/2571726"},
+    ]
+    monkeypatch.setattr(op, "get_doctor_clinics", lambda doctor: clinics)
+    driver = StubDriver(needs_otp=False, needs_clinic=True)
+    session, _ = _start(driver)
+    done = _wait_for(session["bookingSessionId"], lambda s: s["state"] in {bs.CONFIRMED, bs.FAILED})
+    assert done["state"] == bs.CONFIRMED
+    assert driver.booking_url == clinics[1]["bookingUrl"]
 
 
 def test_provider_declining_is_not_reported_as_confirmed(monkeypatch):

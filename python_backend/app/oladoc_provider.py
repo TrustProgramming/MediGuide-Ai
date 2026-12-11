@@ -232,21 +232,6 @@ def _absolute(href: str) -> str:
     return f"{OLADOC_ORIGIN}{href}" if href.startswith("/") else href
 
 
-def _slug_to_name(slug: str, specialty_slug: str = "") -> str:
-    """Recover a doctor's name from their profile slug.
-
-    Oladoc appends the specialty to a slug when two doctors share a name
-    (``syed-raza-hussain-neurologist``); that suffix is not part of the name.
-    """
-    cleaned = re.sub(r"[-_]+", " ", str(slug or "")).strip()
-    if specialty_slug:
-        suffix = re.sub(r"[-_]+", " ", specialty_slug).strip().lower()
-        if suffix and cleaned.lower().endswith(" " + suffix):
-            cleaned = cleaned[: -(len(suffix) + 1)].strip()
-    titled = " ".join(part.capitalize() for part in cleaned.split())
-    return titled if titled.lower().startswith("dr") else f"Dr. {titled}"
-
-
 # Link text on a listing card is not always the doctor's name - some cards
 # expose the call-to-action instead. These are never names.
 _NON_NAME_LABELS = {
@@ -266,6 +251,19 @@ def _name_matches_slug(name: str, slug: str) -> bool:
                    if t not in {"dr", "prof", "assist", "assoc", "mr", "mrs", "ms"}}
     slug_tokens = {t for t in re.findall(r"[a-z]{3,}", slug.lower())}
     return bool(name_tokens & slug_tokens)
+
+
+def _doctor_name_from_listing(link_text: Any, card_text: Any, slug: str) -> str:
+    """Return a live name only when observed text matches the profile slug."""
+    name = str(link_text or "").strip().splitlines()[0].strip() if link_text else ""
+    if (not name or len(name) < 4 or not re.search(r"[A-Za-z]{3}", name)
+            or name.lower() in _NON_NAME_LABELS or not _name_matches_slug(name, slug)):
+        heading = re.search(
+            r"(?:Assist\.?\s*Prof\.?\s*)?Dr\.?\s+[A-Z][A-Za-z.'\- ]{2,50}",
+            str(card_text or ""),
+        )
+        name = heading.group(0).strip() if heading else ""
+    return name if name and _name_matches_slug(name, slug) else ""
 
 
 # --------------------------------------------------------------------------
@@ -359,18 +357,11 @@ def search_doctors(
 
         provider_id = parsed["provider_doctor_id"]
         card_text = str(entry.get("cardText") or "")
-        name = str(entry.get("linkText") or "").strip().splitlines()[0].strip() if entry.get("linkText") else ""
-        # A card's link text is sometimes the button label ("View Profile")
-        # rather than the doctor. The profile slug is part of the doctor's own
-        # URL, so it decides whether the scraped text is really their name.
-        if (not name or len(name) < 4 or not re.search(r"[A-Za-z]{3}", name)
-                or name.strip().lower() in _NON_NAME_LABELS
-                or not _name_matches_slug(name, parsed["slug"])):
-            heading = re.search(r"(?:Assist\.?\s*Prof\.?\s*)?Dr\.?\s+[A-Z][A-Za-z.'\- ]{2,50}", card_text)
-            if heading and _name_matches_slug(heading.group(0), parsed["slug"]):
-                name = heading.group(0).strip()
-            else:
-                name = _slug_to_name(parsed["slug"], parsed["specialty_slug"])
+        name = _doctor_name_from_listing(
+            entry.get("linkText"), card_text, parsed["slug"]
+        )
+        if not name:
+            continue
 
         rating_match = re.search(r"\b(\d(?:\.\d)?)\s*(?:/\s*5|\(|\s+\d[\d,]*\s+Reviews)", card_text, re.I)
         rating = rating_match.group(1) if rating_match else ""
@@ -394,7 +385,6 @@ def search_doctors(
             "oladocUrl": profile_url,
             "providerDoctorId": provider_id,
             "source": "Oladoc live",
-            "payAtClinic": True,
             "cardText": card_text[:400],
         }
 
@@ -580,11 +570,14 @@ def get_doctor_clinics(doctor: Dict[str, Any]) -> List[Dict[str, Any]]:
             if line and not line.lower().startswith(("fee", "address", "available", "book", "pay")):
                 name = line
                 break
+        if not name:
+            logger.warning("Skipping Oladoc booking location %s without an observed name", clinic_id)
+            continue
         fee = re.search(r"Rs\.?\s*[\d,]+", text)
         address = re.search(r"Address:\s*\n?\s*(.+)", text)
         clinics[clinic_id] = {
             "clinicId": clinic_id,
-            "name": name or f"Clinic {clinic_id}",
+            "name": name,
             "bookingUrl": _absolute(entry["href"]),
             "fee": fee.group(0) if fee else "",
             "address": address.group(1).strip()[:160] if address else "",
@@ -597,14 +590,37 @@ def _read_slots_for_active_date(page) -> List[str]:
     """Discrete times currently rendered, in page order."""
     values = page.evaluate(
         """() => Array.from(document.querySelectorAll('.timing'))
-             .filter(el => el.children.length === 0)
-             .map(el => (el.textContent || '').trim())"""
+             .filter(el => el.children.length === 0 && el.getClientRects().length > 0
+                 && getComputedStyle(el).visibility === 'visible')
+             .map(el => (el.innerText || el.textContent || '').trim())"""
     )
     out: List[str] = []
     for value in values:
         if TIME_RE.match(value or "") and value not in out:
             out.append(value.strip())
     return out
+
+
+def _activate_date(page: Any, index: int, requested_date: str) -> bool:
+    try:
+        chip = page.locator(".slot-date").nth(index)
+        chip.scroll_into_view_if_needed(timeout=8000)
+        chip.click(timeout=15000)
+        page.wait_for_function(
+            """([index, iso]) => {
+                const chips = Array.from(document.querySelectorAll('.slot-date'));
+                const active = chips.filter(el => el.classList.contains('active'));
+                return active.length === 1
+                    && chips[index] === active[0]
+                    && active[0].className.split(/\\s+/).includes(iso);
+            }""",
+            arg=[index, requested_date],
+            timeout=12000,
+        )
+    except Exception:
+        return False
+    page.wait_for_timeout(1200)
+    return True
 
 
 def _to_24h(value: str) -> str:
@@ -669,13 +685,13 @@ def get_live_slots(
                     index: i, cls: el.className || '', text: (el.textContent || '').trim()
                 }))"""
             )
-            available_dates: List[str] = []
+            calendar_dates: List[str] = []
             target_index = -1
             for chip in chips:
                 found = ISO_DATE_RE.search(chip["cls"])
                 if not found:
                     continue
-                available_dates.append(found.group(1))
+                calendar_dates.append(found.group(1))
                 if found.group(1) == requested_date:
                     target_index = chip["index"]
 
@@ -687,35 +703,18 @@ def get_live_slots(
                     "date": requested_date,
                     "timezone": PROVIDER_TIMEZONE,
                     "slots": [],
-                    "availableDates": available_dates[:45],
+                    "calendarDates": calendar_dates[:45],
                     "sourceUrl": target,
                     "observedDoctorName": observed_name,
                     "reason": "DATE_NOT_OFFERED",
                     "message": "Oladoc is not offering this date for this clinic.",
                 }
 
-            chip = page.locator(".slot-date").nth(target_index)
-            chip.scroll_into_view_if_needed(timeout=8000)
-            before = _read_slots_for_active_date(page)
-            chip.click(timeout=15000)
-            # Wait for the chip to actually become the active one, rather than sleeping.
-            try:
-                page.wait_for_function(
-                    """([index, iso]) => {
-                        const el = document.querySelectorAll('.slot-date')[index];
-                        return !!el && el.className.includes('active') && el.className.includes(iso);
-                    }""",
-                    arg=[target_index, requested_date],
-                    timeout=12000,
+            if not _activate_date(page, target_index, requested_date):
+                raise ProviderTimeout(
+                    f"Oladoc did not confirm the requested date {requested_date}."
                 )
-            except Exception:
-                logger.debug("Date chip did not report active state; continuing to read slots")
-            page.wait_for_timeout(1200)
             slots = _read_slots_for_active_date(page)
-            if slots == before and requested_date != available_dates[0:1][0:1] and len(before) and target_index != 0:
-                # The list did not change; re-read once after a short settle.
-                page.wait_for_timeout(1500)
-                slots = _read_slots_for_active_date(page)
     except (ProviderError, ValueError):
         raise
     except Exception as exc:
@@ -742,7 +741,7 @@ def get_live_slots(
         "date": requested_date,
         "timezone": PROVIDER_TIMEZONE,
         "slots": structured,
-        "availableDates": available_dates[:45],
+        "calendarDates": calendar_dates[:45],
         "sourceUrl": target,
         "observedDoctorName": observed_name,
         "reason": "" if structured else "NO_SLOTS_PUBLISHED",

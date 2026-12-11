@@ -126,7 +126,7 @@ def test_session_pins_doctor_date_and_slot():
 def test_session_identity_cannot_be_changed_later():
     session = _session()
     for field, value in [("doctorId", "oladoc:999"), ("providerDoctorId", "999"),
-                         ("date", "2026-10-01"), ("slotId", "other")]:
+                         ("clinicId", "999"), ("date", "2026-10-01"), ("slotId", "other")]:
         with pytest.raises(bs.SessionError):
             bs.registry.transition(session["bookingSessionId"], bs.DOCTOR_VERIFIED, **{field: value})
 
@@ -134,8 +134,8 @@ def test_session_identity_cannot_be_changed_later():
 def test_full_happy_path_transitions():
     session = _session()
     sid = session["bookingSessionId"]
-    for state in [bs.DOCTOR_VERIFIED, bs.SLOT_SELECTED, bs.PATIENT_DETAILS_FILLED,
-                  bs.OTP_REQUIRED, bs.OTP_VERIFIED, bs.BOOKING_SUBMITTED]:
+    for state in [bs.DOCTOR_VERIFIED, bs.SLOT_SELECTED, bs.OTP_REQUIRED,
+                  bs.OTP_VERIFIED, bs.PATIENT_DETAILS_FILLED, bs.BOOKING_SUBMITTED]:
         assert bs.registry.transition(sid, state)["state"] == state
     final = bs.registry.transition(sid, bs.CONFIRMED, providerAppointmentId="OLA-123")
     assert final["state"] == bs.CONFIRMED
@@ -178,7 +178,6 @@ def test_otp_state_is_exposed_but_no_otp_value_is_stored():
     sid = session["bookingSessionId"]
     bs.registry.transition(sid, bs.DOCTOR_VERIFIED)
     bs.registry.transition(sid, bs.SLOT_SELECTED)
-    updated = bs.registry.transition(sid, bs.PATIENT_DETAILS_FILLED)
     updated = bs.registry.transition(sid, bs.OTP_REQUIRED)
     summary = bs.summarize(updated)
     assert summary["awaitingOtp"] is True

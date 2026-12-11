@@ -23,7 +23,7 @@ import logging
 import os
 import re
 import threading
-from typing import Any, Callable, Dict, Optional, Protocol
+from typing import Any, Callable, Dict, List, Optional, Protocol
 
 from . import booking_session as bs
 from . import doctor_identity as identity
@@ -43,6 +43,10 @@ class DoctorMismatch(RuntimeError):
     code = "DOCTOR_IDENTITY_MISMATCH"
 
 
+class HumanVerificationRequired(RuntimeError):
+    code = "HUMAN_VERIFICATION_REQUIRED"
+
+
 def submit_enabled() -> bool:
     """Real submission is opt-in, so a test run can never create a real booking."""
     return os.getenv("OLADOC_SUBMIT_MODE", "disabled").strip().lower() == "live"
@@ -53,7 +57,11 @@ class BookingDriver(Protocol):
 
     def open_and_verify(self, doctor: Dict[str, Any]) -> Dict[str, Any]: ...
     def select_slot(self, date: str, time_label: str) -> bool: ...
+    def selected_slot_is_available(self, date: str, time_label: str) -> bool: ...
+    def next_available_slot(self, date: str, time_label: str) -> Dict[str, Any]: ...
+    def human_verification_required(self) -> bool: ...
     def fill_patient(self, patient: Dict[str, Any]) -> Dict[str, Any]: ...
+    def required_patient_fields_missing(self) -> bool: ...
     def otp_required(self) -> bool: ...
     def submit_otp(self, code: str) -> bool: ...
     def submit_booking(self) -> Dict[str, Any]: ...
@@ -93,6 +101,7 @@ class OladocDriver:
         self.needs_clinic = not booking_url
         self._stack = None
         self.page = None
+        self._doctor: Dict[str, Any] = {}
         self.headless = os.getenv("OLADOC_BOOKING_HEADLESS", "true").strip().lower() not in {"0", "false", "no", "off"}
 
     def _start(self):
@@ -110,6 +119,7 @@ class OladocDriver:
     def open_and_verify(self, doctor: Dict[str, Any]) -> Dict[str, Any]:
         if self.page is None:
             self._start()
+        self._doctor = dict(doctor)
         self.page.goto(self.booking_url, wait_until="domcontentloaded", timeout=60000)
         try:
             self.page.wait_for_selector(".slot-date", state="attached", timeout=25000)
@@ -153,23 +163,25 @@ class OladocDriver:
         control for the value the patient chose and click it, so the page ends
         up showing exactly what MediGuide recorded.
         """
+        from .oladoc_provider import ISO_DATE_RE, _activate_date
+
         chips = self.page.locator(".slot-date")
-        for index in range(chips.count()):
-            cls = chips.nth(index).get_attribute("class") or ""
-            if date in cls:
-                chips.nth(index).scroll_into_view_if_needed(timeout=8000)
-                chips.nth(index).click(timeout=15000)
-                break
-        else:
+        date_index = next(
+            (
+                index for index in range(chips.count())
+                if date in ISO_DATE_RE.findall(chips.nth(index).get_attribute("class") or "")
+            ),
+            None,
+        )
+        if date_index is None or not _activate_date(self.page, date_index, date):
             return False
-        self.page.wait_for_timeout(1500)
 
         # Draw the eye to the time box before trying to pick a time, so if the
         # exact minute is gone the patient is already looking at the choice.
         self.focus_time_selection()
 
         wanted = _minutes_of_day(time_label)
-        timings = self.page.locator(".timing")
+        timings = self.page.locator(".timing:visible")
         for index in range(timings.count()):
             text = (timings.nth(index).inner_text(timeout=1500) or "").strip()
             # Oladoc publishes "06:00 PM" while MediGuide may hold "18:00".
@@ -177,11 +189,104 @@ class OladocDriver:
             if text.upper() == str(time_label).upper() or (
                 wanted is not None and _minutes_of_day(text) == wanted
             ):
-                timings.nth(index).scroll_into_view_if_needed(timeout=8000)
-                timings.nth(index).click(timeout=15000)
-                self.clear_focus()
-                return True
+                try:
+                    timings.nth(index).scroll_into_view_if_needed(timeout=8000)
+                    timings.nth(index).click(timeout=15000)
+                    self.clear_focus()
+                    return True
+                except Exception:
+                    self.clear_focus()
+                    return False
+        self.clear_focus()
         return False
+
+    def selected_slot_is_available(self, date: str, time_label: str) -> bool:
+        if self.page is None:
+            return False
+        try:
+            active_dates = self.page.locator(".slot-date.active")
+            if active_dates.count() != 1:
+                return False
+            active_class = active_dates.first.get_attribute("class") or ""
+            if date not in re.findall(r"\d{4}-\d{2}-\d{2}", active_class):
+                return False
+            wanted = _minutes_of_day(time_label)
+            if wanted is None:
+                return False
+            timings = self.page.locator(".timing:visible")
+            return any(
+                _minutes_of_day(timings.nth(index).inner_text(timeout=1500) or "") == wanted
+                for index in range(timings.count())
+            )
+        except Exception:
+            logger.info("Could not verify the selected Oladoc slot is still visible", exc_info=True)
+            return False
+
+    def next_available_slot(self, date: str, time_label: str) -> Dict[str, Any]:
+        if self.page is None:
+            return {}
+
+        from .oladoc_provider import ISO_DATE_RE, _activate_date, _read_slots_for_active_date
+
+        chips = self.page.locator(".slot-date")
+        dates = []
+        current_index = None
+        for index in range(chips.count()):
+            classes = chips.nth(index).get_attribute("class") or ""
+            matches = ISO_DATE_RE.findall(classes)
+            if not matches:
+                continue
+            chip_date = matches[0]
+            dates.append((chip_date, index))
+            if chip_date == date:
+                current_index = index
+
+        clinic_match = re.search(r"/appointment/(\d+)/", str(self.page.url))
+        clinic_id = clinic_match.group(1) if clinic_match else ""
+        provider_id = str(self._doctor.get("provider_doctor_id") or "")
+        if not clinic_id or not provider_id:
+            return {}
+
+        def result_for(candidate_date: str, labels: List[str]) -> Dict[str, Any]:
+            times = sorted(
+                ((minutes, label) for label in labels
+                 if (minutes := _minutes_of_day(label)) is not None),
+                key=lambda item: item[0],
+            )
+            if not times:
+                return {}
+            minutes, label = times[0]
+            requested_minutes = _minutes_of_day(time_label)
+            if candidate_date == date and requested_minutes is not None:
+                times = [item for item in times if item[0] > requested_minutes]
+                if not times:
+                    return {}
+                minutes, label = times[0]
+            time_24 = f"{minutes // 60:02d}:{minutes % 60:02d}"
+            return {
+                "date": candidate_date,
+                "timeLabel": label,
+                "time24": time_24,
+                "clinicId": clinic_id,
+                "slotId": f"{provider_id}:{clinic_id}:{candidate_date}:{time_24}",
+            }
+
+        if current_index is not None and _activate_date(self.page, current_index, date):
+            same_day = result_for(date, _read_slots_for_active_date(self.page))
+            if same_day:
+                return same_day
+
+        for candidate_date, index in sorted(dates):
+            if candidate_date <= date:
+                continue
+            if not _activate_date(self.page, index, candidate_date):
+                continue
+            alternative = result_for(
+                candidate_date, _read_slots_for_active_date(self.page)
+            )
+            if alternative:
+                return alternative
+        return {}
 
     def focus_time_selection(self) -> bool:
         """Dim the provider page except its time picker.
@@ -291,7 +396,57 @@ class OladocDriver:
             for field, value in values.items() if value
         }
 
+    def required_patient_fields_missing(self) -> bool:
+        return bool(self.page.evaluate(
+            """() => Array.from(document.querySelectorAll(
+                'input[required], select[required], textarea[required], [aria-required="true"]'
+            )).some(el => {
+                if (!el.getClientRects().length || getComputedStyle(el).visibility !== 'visible') return false;
+                const identity = [el.name, el.id, el.placeholder, el.autocomplete].join(' ').toLowerCase();
+                if (/otp|one.time|verification|captcha|turnstile/.test(identity)) return false;
+                if (el.type === 'checkbox' || el.type === 'radio') return !el.checked;
+                return !String(el.value || '').trim();
+            })"""
+        ))
+
+    def human_verification_required(self) -> bool:
+        if self.page is None:
+            return False
+        for selector in (
+            "iframe[src*='recaptcha' i]:visible",
+            "iframe[src*='hcaptcha' i]:visible",
+            ".g-recaptcha:visible",
+            ".h-captcha:visible",
+            "[data-sitekey]:visible",
+            "input[name*='turnstile' i]:visible",
+        ):
+            try:
+                if self.page.locator(selector).count():
+                    return True
+            except Exception:
+                continue
+        try:
+            text = self.page.locator("body").inner_text(timeout=8000).lower()
+        except Exception:
+            return False
+        return any(
+            phrase in text for phrase in
+            ("verify you are human", "complete the captcha", "security check")
+        )
+
     def otp_required(self) -> bool:
+        for selector in (
+            "input[autocomplete='one-time-code']:visible",
+            "input[name*='otp' i]:visible",
+            "input[id*='otp' i]:visible",
+            "input[name*='code' i]:visible",
+            "input[inputmode='numeric']:visible",
+        ):
+            try:
+                if self.page.locator(selector).count():
+                    return True
+            except Exception:
+                continue
         try:
             body = (self.page.locator("body").inner_text(timeout=8000) or "").lower()
         except Exception:
@@ -299,19 +454,57 @@ class OladocDriver:
         return any(m in body for m in ("otp", "one-time password", "verification code", "verify your number"))
 
     def submit_otp(self, code: str) -> bool:
-        """Type the patient's own code into the provider's field. Never stored."""
-        return self._fill(
-            ["input[autocomplete='one-time-code']:visible", "input[name*='otp' i]:visible",
-             "input[id*='otp' i]:visible", "input[name*='code' i]:visible",
-             "input[inputmode='numeric']:visible"],
-            code,
+        """Verify the patient's code on Oladoc without touching final booking."""
+        inputs = (
+            "input[autocomplete='one-time-code']:visible",
+            "input[name*='otp' i]:visible",
+            "input[id*='otp' i]:visible",
+            "input[name*='code' i]:visible",
+            "input[inputmode='numeric']:visible",
         )
+        field = None
+        for selector in inputs:
+            try:
+                locator = self.page.locator(selector).first
+                if locator.count():
+                    field = locator
+                    break
+            except Exception:
+                continue
+        if field is None:
+            return False
+        try:
+            field.fill(str(code), timeout=self.FILL_TIMEOUT_MS)
+            verify = None
+            for label in ("Verify code", "Verify OTP", "Verify", "Verify phone", "Continue"):
+                locator = self.page.get_by_role(
+                    "button", name=re.compile(rf"^{re.escape(label)}$", re.IGNORECASE)
+                )
+                if locator.count():
+                    verify = locator.first
+                    break
+            if verify is None:
+                return False
+            verify.click(timeout=15000)
+            self.page.wait_for_function(
+                """() => !Array.from(document.querySelectorAll(
+                    "input[autocomplete='one-time-code'], input[name*='otp' i], "
+                    "input[id*='otp' i], input[name*='code' i], input[inputmode='numeric']"
+                )).some(el => el.getClientRects().length > 0
+                    && getComputedStyle(el).visibility === 'visible')""",
+                timeout=20000,
+            )
+            return True
+        except Exception:
+            return False
 
     def submit_booking(self) -> Dict[str, Any]:
         if not submit_enabled():
             raise SubmitDisabled(
                 "Final submission to the provider is disabled. Set OLADOC_SUBMIT_MODE=live to enable it."
             )
+        if self.human_verification_required():
+            raise RuntimeError("HUMAN_VERIFICATION_REQUIRED")
         from .playwright_booking import _click_first_matching
 
         if not _click_first_matching(self.page, [
@@ -320,12 +513,40 @@ class OladocDriver:
         ]):
             raise RuntimeError("The provider did not present a final confirmation control.")
         self.page.wait_for_timeout(4000)
+        if self.human_verification_required():
+            raise HumanVerificationRequired(
+                "Oladoc requires a human verification before it can continue."
+            )
         body = (self.page.locator("body").inner_text(timeout=10000) or "")
-        confirmed = any(m in body.lower() for m in ("confirmed", "booking successful", "thank you"))
+        lower_body = body.lower()
+        confirmation_markers = (
+            "booking confirmed",
+            "appointment confirmed",
+            "booking successful",
+            "appointment booked successfully",
+            "thank you for booking",
+        )
+        rejection_markers = (
+            "not confirmed",
+            "could not be confirmed",
+            "unable to confirm",
+            "verification required",
+        )
+        confirmed = (
+            any(marker in lower_body for marker in confirmation_markers)
+            and not any(marker in lower_body for marker in rejection_markers)
+        )
         reference = ""
-        match = re.search(r"\b(?:booking|appointment|reference)[^A-Za-z0-9]{0,12}([A-Z0-9-]{5,20})\b", body, re.I)
+        match = re.search(
+            r"\b(?:booking|appointment)\s*(?:id|no\.?|number|reference|ref)"
+            r"\s*[:#-]?\s*([A-Z0-9-]{4,24})\b"
+            r"|\b(?:reference|ref(?:erence)?)\s*(?:id|no\.?|number)?"
+            r"\s*[:#-]\s*([A-Z0-9-]{4,24})\b",
+            body,
+            re.I,
+        )
         if match:
-            reference = match.group(1)
+            reference = match.group(1) or match.group(2)
         return {"confirmed": confirmed, "providerAppointmentId": reference, "url": self.page.url}
 
     def close(self) -> None:
@@ -333,7 +554,7 @@ class OladocDriver:
             try:
                 self._stack.close()
             finally:
-                self._stack, self.page = None, None
+                self._stack, self.page, self._doctor = None, None, {}
 
 
 class _Worker:
@@ -367,14 +588,27 @@ def _run(worker: _Worker, doctor: Dict[str, Any], date: str, time_label: str, pa
         if getattr(worker.driver, "needs_clinic", False):
             from . import oladoc_provider
 
+            session = bs.registry.get(session_id) or {}
+            requested_clinic_id = str(session.get("clinicId") or "")
+            if not requested_clinic_id:
+                bs.registry.fail(session_id, "CLINIC_REQUIRED")
+                return
             clinics = oladoc_provider.get_doctor_clinics(doctor)
             physical = [c for c in clinics if not c.get("isVideo")] or clinics
-            if not physical:
-                bs.registry.fail(session_id, "NO_CLINIC_PUBLISHED")
+            chosen = next(
+                (clinic for clinic in physical
+                 if str(clinic.get("clinicId") or "") == requested_clinic_id),
+                None,
+            )
+            if not chosen:
+                bs.registry.fail(session_id, "CLINIC_NO_LONGER_AVAILABLE")
                 return
-            chosen = physical[0]
             worker.driver.booking_url = chosen["bookingUrl"]
-            bs.registry.update(session_id, clinicId=chosen["clinicId"], clinicName=chosen["name"])
+            bs.registry.update(
+                session_id,
+                clinicName=chosen["name"],
+                providerBookingUrl=chosen["bookingUrl"],
+            )
             checklist = dict(bs.registry.get(session_id).get("checklist") or {})
             if not checklist.get("clinicName"):
                 checklist["clinicName"] = chosen["name"]
@@ -384,28 +618,14 @@ def _run(worker: _Worker, doctor: Dict[str, Any], date: str, time_label: str, pa
         bs.registry.transition(session_id, bs.DOCTOR_VERIFIED)
 
         if not worker.driver.select_slot(date, time_label):
-            # The date and time are still known to MediGuide, so the patient can
-            # complete the booking manually rather than losing the flow.
-            bs.registry.update(session_id, autofill={"date": False, "time": False}, autofillAttempted=True)
-            bs.registry.fail(session_id, "SLOT_NO_LONGER_AVAILABLE")
+            _record_unavailable_slot(worker, date, time_label)
             return
+
         bs.registry.transition(session_id, bs.SLOT_SELECTED)
 
-        # Record what the provider page accepted so the checklist can ask the
-        # patient only for what genuinely could not be filled automatically.
-        try:
-            filled = worker.driver.fill_patient(patient) or {}
-        except Exception as exc:
-            logger.warning("Autofill failed on the provider page: %s", exc)
-            filled = {}
-        bs.registry.update(session_id, autofill=dict(filled), autofillAttempted=True)
-        flow_log.event(
-            "PROVIDER_AUTOFILL",
-            booking_session_id=session_id,
-            filled=[k for k, v in filled.items() if v],
-            not_filled=[k for k, v in filled.items() if not v],
-        )
-        bs.registry.transition(session_id, bs.PATIENT_DETAILS_FILLED)
+        if worker.driver.human_verification_required():
+            bs.registry.fail(session_id, "HUMAN_VERIFICATION_REQUIRED")
+            return
 
         if worker.driver.otp_required():
             bs.registry.transition(session_id, bs.OTP_REQUIRED)
@@ -420,6 +640,35 @@ def _run(worker: _Worker, doctor: Dict[str, Any], date: str, time_label: str, pa
             del code  # not retained anywhere
             bs.registry.transition(session_id, bs.OTP_VERIFIED)
             flow_log.event("OTP_ACCEPTED", booking_session_id=session_id)
+
+        if worker.driver.human_verification_required():
+            bs.registry.fail(session_id, "HUMAN_VERIFICATION_REQUIRED")
+            return
+
+        # Some providers expose patient fields only after the OTP login step.
+        try:
+            filled = worker.driver.fill_patient(patient) or {}
+        except Exception as exc:
+            logger.warning("Autofill failed on the provider page: %s", exc)
+            filled = {}
+        bs.registry.update(session_id, autofill=dict(filled), autofillAttempted=True)
+        flow_log.event(
+            "PROVIDER_AUTOFILL",
+            booking_session_id=session_id,
+            filled=[k for k, value in filled.items() if value],
+            not_filled=[k for k, value in filled.items() if not value],
+        )
+        if worker.driver.required_patient_fields_missing():
+            bs.registry.fail(session_id, "PATIENT_DETAILS_REQUIRED")
+            return
+        bs.registry.transition(session_id, bs.PATIENT_DETAILS_FILLED)
+
+        if not worker.driver.selected_slot_is_available(date, time_label):
+            _record_unavailable_slot(worker, date, time_label)
+            return
+        if worker.driver.human_verification_required():
+            bs.registry.fail(session_id, "HUMAN_VERIFICATION_REQUIRED")
+            return
 
         bs.registry.transition(session_id, bs.BOOKING_SUBMITTED)
         outcome = worker.driver.submit_booking()
@@ -436,6 +685,9 @@ def _run(worker: _Worker, doctor: Dict[str, Any], date: str, time_label: str, pa
     except DoctorMismatch as exc:
         logger.warning("Booking stopped on identity mismatch: %s", exc)
         bs.registry.fail(session_id, "DOCTOR_IDENTITY_MISMATCH")
+    except HumanVerificationRequired as exc:
+        logger.info("Booking paused for provider human verification: %s", exc)
+        bs.registry.fail(session_id, "HUMAN_VERIFICATION_REQUIRED")
     except SubmitDisabled as exc:
         logger.info("Booking reached submit with submission disabled: %s", exc)
         bs.registry.fail(session_id, "SUBMIT_DISABLED")
@@ -554,6 +806,27 @@ def provide_otp(session_id: str, code: str) -> bool:
         return False
     worker.provide_otp(code)
     return True
+
+
+def _record_unavailable_slot(worker: _Worker, date: str, time_label: str) -> None:
+    session_id = worker.session_id
+    session = bs.registry.get(session_id) or {}
+    updates = {"alternativeSearchPending": True}
+    if not session.get("autofillAttempted"):
+        updates.update(
+            autofill={"date": False, "time": False},
+            autofillAttempted=True,
+        )
+    bs.registry.update(session_id, **updates)
+    bs.registry.fail(session_id, "SLOT_NO_LONGER_AVAILABLE")
+    try:
+        alternative = worker.driver.next_available_slot(date, time_label)
+        if alternative:
+            bs.registry.update(session_id, alternativeSlot=alternative)
+    except Exception:
+        logger.warning("Could not read the next live Oladoc slot", exc_info=True)
+    finally:
+        bs.registry.update(session_id, alternativeSearchPending=False)
 
 
 def is_running(session_id: str) -> bool:
